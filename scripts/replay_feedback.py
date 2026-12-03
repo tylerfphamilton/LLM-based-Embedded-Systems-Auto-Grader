@@ -52,7 +52,7 @@ def replay(
         sid = path.parent.name  # the batch's output folder = the sketch folder name
         if unknown := {c.step_id for c in failed if c.step_id} - step_ids:
             print(f"warning: {sid}: steps {sorted(unknown)} are not in {plan.description!r}")
-        sub = Submission(sid, submissions / sid)
+        sub = Submission(sid, submissions / sid, params=report.params)  # redacted as live (D64)
         fb = feedback.explain_all(report.checks, plan, sub, report.command_log)
         for c in failed:  # same as runner.py
             c.feedback = fb.texts.get(c.id)

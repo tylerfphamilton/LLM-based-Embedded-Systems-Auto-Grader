@@ -1,0 +1,16 @@
+submission: analog_dimmer_int_division
+assignment: analog_dimmer
+description: Computes val / 1023 * 255 in integers, so the duty is 0 (D5 stays low, no PWM) for every reading below full scale. A valid "no signal" measurement.
+ground_truth: { faulty: true, fault: int_division }
+responses:
+  - match: { cmd: FREQ, pin: D5 }
+    reply: { frequency_hz: null, duty_pct: null, edge_count: 0 }
+expected_verdicts:
+  duty_500.duty_pct: FAIL
+  duty_500.frequency_hz: FAIL
+  duty_1650.duty_pct: FAIL
+  duty_1650.frequency_hz: FAIL
+  duty_2800.duty_pct: FAIL
+  duty_2800.frequency_hz: FAIL
+  duty_1000.duty_pct: FAIL
+  duty_1000.frequency_hz: FAIL

@@ -1,0 +1,340 @@
+{
+  "schema_version": "0.1",
+  "assignment": "thermostat_sonnet",
+  "description": "Thermostat with hysteresis: LED on D13 follows A0 (on above 2.0 V, off below 1.5 V, hold in between) and Serial1 reports each change once at 9600 baud.",
+  "setup": {
+    "reset": true,
+    "boot_wait_ms": 1000
+  },
+  "assumptions": [
+    "No tolerance is needed for the numeric limits: the 100 ms response time is checked with a 100 ms window, and the thresholds are tested at least 150 mV away from them.",
+    "A 100 ms measurement window starting just before the voltage step is used to check the 100 ms response limit.",
+    "Start-up output happens during boot wait, so it cannot be observed; only silence after boot is checked.",
+    "Serial1 lines may end in LF or CRLF, so the text match accepts both.",
+    "Test voltages: 1000 mV (clearly low), 1350 mV (150 mV below 1.5 V), 1750 mV (between), 2150 mV (150 mV above 2.0 V).",
+    "Steady-state checks re-apply the same DAC voltage as a harmless stimulus step."
+  ],
+  "not_graded": [
+    {
+      "requirement": "Read A0 with analogRead() and don't use a library",
+      "reason": "Code structure cannot be observed electrically."
+    },
+    {
+      "requirement": "Comment your code, including thresholds and conversion to volts",
+      "reason": "Comments cannot be observed electrically."
+    },
+    {
+      "requirement": "Print nothing at start-up",
+      "reason": "Start-up output happens while the board is still booting after reset; only silence after boot is checked."
+    }
+  ],
+  "steps": [
+    {
+      "op": "measure",
+      "id": "quiet_start",
+      "requirement": "Nothing is printed on Serial1 when the voltage is low after reset",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 300,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "byte_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1000
+    },
+    {
+      "op": "wait",
+      "ms": 100
+    },
+    {
+      "op": "measure",
+      "id": "off_after_reset",
+      "requirement": "The fan (LED) is off at low voltage after reset and does not toggle",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 50,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 0
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "hold_off",
+      "requirement": "Between 1.5 V and 2.0 V, coming from below, the fan stays off",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 400,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 0
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "hold_off_msg",
+      "requirement": "No message is printed while the fan stays off in the hysteresis band",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 400,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "byte_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1750
+    },
+    {
+      "op": "measure",
+      "id": "on_led",
+      "requirement": "The LED turns on within 100 ms when the voltage rises above 2.0 V",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 100,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 1
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "on_msg",
+      "requirement": "FAN ON is printed once on its own line within 100 ms of the rise",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 100,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "matches",
+          "field": "text",
+          "value": "^FAN ON\\r?\\n$"
+        },
+        {
+          "op": "eq",
+          "field": "framing_errors",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 2150
+    },
+    {
+      "op": "measure",
+      "id": "steady_on_led",
+      "requirement": "The fan stays on while the voltage stays high",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 500,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 1
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "steady_on_msg",
+      "requirement": "Nothing more is printed while the state doesn't change",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 500,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "byte_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 2150
+    },
+    {
+      "op": "measure",
+      "id": "hold_on",
+      "requirement": "Between 1.5 V and 2.0 V, coming from above, the fan stays on",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 400,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 1
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "hold_on_msg",
+      "requirement": "No message is printed while the fan stays on in the hysteresis band",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 400,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "byte_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1750
+    },
+    {
+      "op": "measure",
+      "id": "off_led",
+      "requirement": "The LED turns off within 100 ms when the voltage falls below 1.5 V",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 100,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 0
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "off_msg",
+      "requirement": "FAN OFF is printed once on its own line within 100 ms of the fall",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 100,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "matches",
+          "field": "text",
+          "value": "^FAN OFF\\r?\\n$"
+        },
+        {
+          "op": "eq",
+          "field": "framing_errors",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1350
+    },
+    {
+      "op": "measure",
+      "id": "steady_off_led",
+      "requirement": "The fan stays off while the voltage stays low",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 500,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 0
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "steady_off_msg",
+      "requirement": "Nothing more is printed after FAN OFF",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 500,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "byte_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1350
+    }
+  ]
+}

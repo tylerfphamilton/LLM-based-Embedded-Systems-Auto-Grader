@@ -8,3 +8,5 @@ out/
 build/
 dist/
 firmware/build/
+scratch/
+plans/logs

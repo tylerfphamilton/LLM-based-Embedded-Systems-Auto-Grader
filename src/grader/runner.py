@@ -14,6 +14,7 @@ from grader.flasher import Flasher, FlashResult, Submission
 from grader.pinmap import PinMap, pinmap_hash
 from grader.plan import (
     ApproxExpectation,
+    LogicTraceStep,
     MeasureBase,
     NullExpectation,
     Plan,
@@ -28,6 +29,7 @@ from grader.protocol import (
     Arm,
     Collect,
     Command,
+    Dac,
     Debug,
     DriveLevel,
     Err,
@@ -42,7 +44,7 @@ from grader.protocol import (
 from grader.report import CheckResult, FlashInfo, LogEntry, Report, RigInfo, summarize
 from grader.rig_profile import RigProfile
 from grader.transport import Transport, TransportError, TransportTimeout
-from grader.validate import validate_plan
+from grader.validate import DAC_MIN_MV, validate_plan
 
 MAX_DEBUG_LINES = 200  # per reply; protects against a board that only chatters
 
@@ -173,9 +175,38 @@ def _all_checks(plan: Plan, verdict: Verdict, reason: str) -> list[CheckResult]:
     return out
 
 
+def _wired_pins(pinmap: PinMap, cap: str) -> list[str]:
+    """Pins with `cap` that are wired (a real STM32 pin, not TBD in the pin map)."""
+    return [p for p in pinmap.pins_with(cap) if pinmap.pins[p].stm32.upper().startswith("P")]
+
+
+LATE_EDGE_SLACK_MS = 5.0  # an armed trace's edges must fall inside its own window (D71)
+
+
+def late_edges(step: MeasureBase, m: Measurement) -> str | None:
+    """A rig-fault message if an armed trace reports edges after its window ended."""
+    if not isinstance(step, LogicTraceStep) or m.fields is None:
+        return None
+    edges = m.fields.get("edges_ms") or []
+    limit = step.window_ms + LATE_EDGE_SLACK_MS
+    late = [x for x in edges if isinstance(x, int | float) and x > limit]
+    if not late:
+        return None
+    return (
+        f"step '{step.id}': the trace reported an edge at {late[0]:g} ms, after its "
+        f"{step.window_ms} ms window; the measuring board kept recording past the window, "
+        "so this result may include it (firmware bug, D71)"
+    )
+
+
 def wired_drive_pins(pinmap: PinMap) -> list[str]:
     """Pins the measuring board can drive and that are wired (not TBD in the pin map)."""
-    return [p for p in pinmap.pins_with("drive") if pinmap.pins[p].stm32.upper().startswith("P")]
+    return _wired_pins(pinmap, "drive")
+
+
+def wired_dac_pins(pinmap: PinMap) -> list[str]:
+    """Pins the measuring board's DAC can set and that are wired (not TBD in the pin map)."""
+    return _wired_pins(pinmap, "dac")
 
 
 def handshake(rig: RigClient, pinmap: PinMap) -> tuple[str | None, str | None]:
@@ -249,7 +280,11 @@ def _execute(plan: Plan, rig: RigClient, faults: list[str]) -> list[CheckResult]
             except RigFault as exc:
                 stim_fault = f"stimulus step {_step_name(stimulus, i - 1)} failed: {exc}"
                 faults.append(stim_fault)
-            for m_step, cmd, slot_or_m in armed:
+            # Collect in the order the windows end (shortest first), not plan order, so no
+            # measurement waits behind a longer one (D71). Checks stay in plan order.
+            results: dict[int, Measurement] = {}
+            for k in sorted(range(len(armed)), key=lambda k: armed[k][1].duration_ms()):
+                m_step, cmd, slot_or_m = armed[k]
                 if isinstance(slot_or_m, Measurement):
                     m = slot_or_m
                 else:
@@ -261,7 +296,12 @@ def _execute(plan: Plan, rig: RigClient, faults: list[str]) -> list[CheckResult]
                         m = Measurement.rig_error(str(exc))
                     if stim_fault is not None:
                         m = Measurement.rig_error(stim_fault)
-                checks += _checks_for(m_step, m, rig.profile)
+                if late := late_edges(m_step, m):
+                    faults.append(late)
+                    rig.note("note", late)
+                results[k] = m
+            for k, (m_step, _, _) in enumerate(armed):
+                checks += _checks_for(m_step, results[k], rig.profile)
             continue
 
         if is_measure(step):
@@ -326,6 +366,10 @@ def run(
             # and RESET doesn't release it, so this sketch would boot with it. Release first.
             for pin in wired_drive_pins(pinmap):
                 rig.request(DriveLevel(pin, "release"))
+            # The DAC also holds its voltage across RESET: start every sketch at the DAC's
+            # lowest output, not at whatever the previous plan left (D71).
+            for pin in wired_dac_pins(pinmap):
+                rig.request(Dac(pin, DAC_MIN_MV))
             if plan.setup.reset:
                 rig.request(Reset())
             if plan.setup.boot_wait_ms > 0:

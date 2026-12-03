@@ -752,3 +752,81 @@ plan gets `plans/wiring_guides/<name>.wiring.md`, listing the wires and resistor
     guide when regenerated or through `grader wiring`.
 * **Size:** about 255 new source lines (`wiring.py` ≈220, the CLI +32), over the ~150
   aimed for. Most of it is the checklist text and one label per primitive.
+
+**D70. Analog: the validator follows the ADC/DAC firmware, and the plan prompt gets
+measured analog facts.**
+* `analog_read` can now run concurrently with a stimulus (the firmware accepts `ARM ADC`),
+  so `ARMABLE` includes it.
+* `dac_set` must be 200–3100 mV, not 0–3300: the DAC's output buffer can't get within about
+  0.2 V of either rail, so a lower or higher value silently comes out wrong.
+* Measured on the rig (Nano `analogRead`, default 10 bits; DAC set by the rig): 500 mV read
+  154-156 (ideal 155), 1650 mV read 518 (ideal 512), 3000 mV read 941-942 (ideal 930). So
+  the Nano reads about 1.2% high above ~1.5 V (up to ~37 mV at 3 V), with +-1 count of
+  noise; probably its 3.3 V reference is slightly low. One board only.
+* The plan prompt therefore says: DAC range 200-3100 mV; wait at least 50 ms after each
+  `dac_set`; test thresholds at least 100 mV either side (about 2.5x the worst error
+  measured), never at the threshold; check the band between hysteresis thresholds from
+  both directions; values computed from an analog reading get at least 3 points (or 3% of
+  full scale) of tolerance.
+
+**D71. Setup sets every DAC pin to 200 mV before RESET.** Like a driven pin before D60, the
+DAC holds its voltage across `RESET` (docs/protocol.md), so a sketch booted at whatever
+voltage the previous submission's plan left: a thermostat plan that ended at 2.6 V would
+start the next sketch with the fan on. The runner now sends `DAC <pin> 200` for every wired
+pin with the `dac` capability (pin map, not TBD), after releasing the drive pins and before
+`RESET`, whatever the plan does. With A0 wired, every run's setup is
+`PING, DRIVE D2 RELEASE, DAC A0 200, RESET`; a TBD DAC pin sends no `DAC`.
+* 200 mV is the lowest voltage the DAC can output (D70), the validator's `DAC_MIN_MV`.
+* Plans that care about the boot state may rely on 200 mV and on nothing else (no plan may
+  assume the input "starts" at 0 V or at any other voltage). A plan that needs another
+  starting voltage sets it with `dac_set` and waits before measuring.
+* It also makes "reads A0 only in `setup()`" bugs deterministic: such a sketch always sees
+  0.2 V.
+* As with D60, doing it in the firmware's `RESET` would also work; the host-side fix needs
+  no reflash.
+
+**D72. The analog assignments: `analog_dimmer` and `thermostat`.** Hand-written plans for
+the last two of the five reported assignments (with PWM, button toggle and UART ID), from
+`handouts/analog_dimmer.md` and `handouts/thermostat.md`, following the plan prompt's analog
+rules (D70). Choices the brief left open:
+* **Dimmer frequency:** not checked. The handout gives none and `analogWrite`'s core picks
+  it; `frequency_hz` is only `not_null` (a PWM signal is present). Recorded in the plan's
+  `assumptions`. The fake scenarios use 500 Hz, which matters only to them.
+* **Dimmer timing:** each measurement starts 100 ms after the `dac_set` (the prompt asks for
+  at least 50 ms of settling), so the handout's 50 ms reaction is checked only loosely: a
+  sketch between 50 and 100 ms passes. It is listed in `not_graded` with that reason rather
+  than silently claimed.
+* **Dimmer end points:** 0 % and 100 % (0 V and 3.3 V) are outside the DAC's 200–3100 mV,
+  so the plan tests 0.5, 1.65, 2.8 V and back down to 1.0 V (the step down catches sketches
+  that read A0 once or only ever increase the duty). Expected duties are rounded to 0.1.
+* **Thermostat, "nothing printed":** `byte_count` 0 over the 150 ms window (no `text`
+  check). A change's message must match `^FAN ON\r?\n$` exactly: one line, nothing else in
+  the window, `\r` optional.
+* **Thermostat, one edge per change:** `edge_count` 1 (not `ge 1`), so a fan that flickers
+  or switches twice fails; `edge_count` 0 between the thresholds.
+* **Thermostat, reaction time:** the 120 ms trace window enforces the handout's 100 ms (with
+  20 ms of margin for the ARM-to-`DAC` gap); the UART window is 150 ms so a 9-byte message
+  sent near the end of the 100 ms still fits.
+* **Step ids:** `<step>_fan` and `<step>_msg` for the steps `start`, `mid_up`, `on`,
+  `mid_down`, `off`, `on_again`, `off_again`; dimmer `duty_<mV>`.
+* **Wiring guide:** the thermostat guide also lists D0, because UART pins come as a pair
+  (D69); the plan never sends on it.
+* **Scenarios** (`scenarios/analog_dimmer/`, `scenarios/thermostat/`, three each) have no
+  `sketch:` link until the benchmark sketches exist; `benchmark/<name>/README.md` lists the
+  planned sketches, their bugs and the checks each should fail.
+
+**D71. Armed measurements are collected in the order their windows end.** Found on the
+thermostat runs: an armed `TRACE` kept recording until it was collected, not until its own
+window ended (firmware bug, reported to Tyler). The runner collected a group in plan order,
+so a 100 ms LED trace armed next to a 1000 ms serial read was collected after ~1000 ms and
+reported an edge at 393 ms; the Opus thermostat plan's "within 100 ms" check therefore
+passed `too_slow` (a 500 ms loop delay). Only the thermostat runs were affected (six trace
+replies across `thermo_hw` and `thermo_hw_opus`); one verdict changed.
+* The runner now collects a group's armed measurements in order of `duration_ms()`
+  (shortest first) and still reports the checks in plan order. A trace is then collected
+  as soon as its window ends, so the firmware bug can add at most a few ms.
+* An armed trace whose reply has an edge more than 5 ms past its window is recorded in the
+  report's `rig_faults` (and the command log) as a firmware fault. The verdict is not
+  changed: the check is a tripwire for the bug, not a correction.
+* The real fix is in the firmware: an armed measurement must stop at the end of its own
+  window or timeout however late `COLLECT` comes (docs/protocol.md already says so).

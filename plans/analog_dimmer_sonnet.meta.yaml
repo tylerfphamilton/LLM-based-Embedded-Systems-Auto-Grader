@@ -1,0 +1,12 @@
+source: llm
+handout: handouts/analog_dimmer.md
+handout_sha256: 88c79dac380cb0691380aecd3ae06f28460e032617c2ae8fd0d992a50e11b59a
+model: claude-sonnet-5-5
+prompt_version: 8e546fcc
+attempts: 1
+notes: []
+tokens:
+  input: 13125
+  output: 2164
+generated_at: '2026-12-02T22:19:36.125093+00:00'
+log: plans/logs/analog_dimmer_sonnet.log.json

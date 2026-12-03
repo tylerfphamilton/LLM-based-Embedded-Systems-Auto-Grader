@@ -47,6 +47,19 @@ Stimuli and concurrent measurements (how the measuring board works):
   pins. An `edge_delay` whose `from_pin` the board drives must be concurrent with a drive
   step on that pin.
 
+Analog inputs (measured on the real rig):
+- `dac_set` sets the voltage on the student's analog pin. It can only output 200–3100 mV
+  and settles in about 20 µs. After each `dac_set`, `wait` at least 50 ms before
+  measuring, so the student's loop has read the new value and reacted.
+- The Nano's `analogRead` (10 bits over 3.3 V by default) reads up to about 1.2% high
+  (measured: 1650 mV read as 518 instead of 512). Never test exactly at a threshold: test
+  at least 100 mV below and 100 mV above it. For hysteresis, check a point between the two
+  thresholds after coming from below and again after coming from above.
+- A value the student computes from an analog reading (a duty cycle, a printed number)
+  needs `tol_abs` of at least 3 percentage points or 3% of full scale.
+- `analog_read` samples every 20 µs: 100 samples (2 ms) are enough for a steady level; to
+  average a PWM output, cover at least 20 periods.
+
 Per-student values:
 - The user message lists the per-student values in `<params>`, or says none. Set `params`
   to exactly the listed names, and use each one at least once.

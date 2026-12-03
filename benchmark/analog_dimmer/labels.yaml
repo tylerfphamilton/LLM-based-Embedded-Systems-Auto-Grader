@@ -1,0 +1,14 @@
+# Ground truth for metrics only; the LLM never sees this file.
+correct:            { faulty: false }
+correct_alt_style:  { faulty: false }
+int_division:       { faulty: true, fault: int_division }
+assumes_12bit:      { faulty: true, fault: assumes_12bit }
+inverted:           { faulty: true, fault: inverted }
+wrong_input_pin:    { faulty: true, fault: wrong_input_pin }
+reads_once:         { faulty: true, fault: reads_once }
+on_off_only:        { faulty: true, fault: on_off_only }
+wrong_output_pin:   { faulty: true, fault: wrong_output_pin }
+submission_01:      { faulty: true, fault: slew_limited_fade }
+submission_02:      { faulty: true, fault: internal_2v4_reference }
+submission_03:      { faulty: true, fault: boot_offset_calibration }
+submission_04:      { faulty: true, fault: pullup_on_adc_input }

@@ -1,0 +1,68 @@
+{
+  "schema_version": "0.1",
+  "assignment": "pwm_1khz_sonnet",
+  "description": "Checks that D5 outputs a 1 kHz, 25 % duty square wave that starts on its own after reset.",
+  "setup": {
+    "reset": true,
+    "boot_wait_ms": 1000
+  },
+  "steps": [
+    {
+      "op": "measure",
+      "id": "freq_duty",
+      "primitive": "freq_duty",
+      "pin": "D5",
+      "window_ms": 100,
+      "requirement": "D5 outputs 1 kHz with 25 % duty cycle, started on its own after reset",
+      "expect": [
+        {
+          "op": "approx",
+          "field": "frequency_hz",
+          "value": 1000,
+          "tol_pct": 2
+        },
+        {
+          "op": "approx",
+          "field": "duty_pct",
+          "value": 25,
+          "tol_abs": 1
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "edges",
+      "primitive": "freq_duty",
+      "pin": "D5",
+      "window_ms": 100,
+      "requirement": "The signal is stable: about 100 rising edges in 100 ms",
+      "expect": [
+        {
+          "op": "in_range",
+          "field": "edge_count",
+          "low": 98,
+          "high": 102
+        }
+      ]
+    }
+  ],
+  "assumptions": [
+    "Frequency tolerance of 2 % is the default since the handout gives none.",
+    "Duty cycle tolerance of 1 percentage point is the default since the handout gives none.",
+    "Edge count of 98 to 102 in 100 ms allows for ±2 % frequency and window alignment."
+  ],
+  "not_graded": [
+    {
+      "requirement": "Use a hardware timer / PWM peripheral (no delay() loops or analogWrite())",
+      "reason": "Cannot be observed electrically; checked by TAs at review."
+    },
+    {
+      "requirement": "Comment the register values and explain how they were computed",
+      "reason": "Code comments are not observable on the pins."
+    },
+    {
+      "requirement": "No serial input or button press is needed",
+      "reason": "Covered indirectly: the measurement runs after reset with no stimulus."
+    }
+  ]
+}

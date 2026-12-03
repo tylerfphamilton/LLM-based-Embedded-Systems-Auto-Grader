@@ -1,0 +1,14 @@
+# Ground truth for metrics only; the LLM never sees this file.
+correct:            { faulty: false }
+correct_alt_style:  { faulty: false }
+no_hysteresis:      { faulty: true, fault: no_hysteresis }
+swapped_thresholds: { faulty: true, fault: swapped_thresholds }
+assumes_5v:         { faulty: true, fault: assumes_5v }
+prints_every_loop:  { faulty: true, fault: prints_every_loop }
+led_inverted:       { faulty: true, fault: led_inverted }
+too_slow:           { faulty: true, fault: too_slow }
+raw_vs_volts:       { faulty: true, fault: raw_vs_volts }
+wrong_text:         { faulty: true, fault: wrong_text }
+submission_01:      { faulty: true, fault: confirm_count_too_slow }
+submission_02:      { faulty: true, fault: assumes_3v6_full_scale }
+submission_03:      { faulty: true, fault: sends_nul_byte }

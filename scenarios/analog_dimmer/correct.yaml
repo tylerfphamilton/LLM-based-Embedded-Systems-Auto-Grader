@@ -1,0 +1,21 @@
+submission: analog_dimmer_correct
+assignment: analog_dimmer
+description: Reference solution. map(analogRead(A0), 0, 1023, 0, 255) to analogWrite(D5); the Nano reads about 1.2% high above 1.5 V (D70), so the higher duties come out about 1 point high.
+ground_truth: { faulty: false }
+noise: { seed: 61, fields: { frequency_hz: { pct: 0.05 }, duty_pct: { abs: 0.1 } } }
+responses:
+  - match: { cmd: FREQ, pin: D5 }
+    replies:                       # consumed in order: 500, 1650, 2800, 1000 mV
+      - { frequency_hz: 500.0, duty_pct: 15.3, edge_count: 50 }
+      - { frequency_hz: 500.0, duty_pct: 50.6, edge_count: 50 }
+      - { frequency_hz: 500.0, duty_pct: 85.9, edge_count: 50 }
+      - { frequency_hz: 500.0, duty_pct: 30.5, edge_count: 50 }
+expected_verdicts:
+  duty_500.duty_pct: PASS
+  duty_500.frequency_hz: PASS
+  duty_1650.duty_pct: PASS
+  duty_1650.frequency_hz: PASS
+  duty_2800.duty_pct: PASS
+  duty_2800.frequency_hz: PASS
+  duty_1000.duty_pct: PASS
+  duty_1000.frequency_hz: PASS

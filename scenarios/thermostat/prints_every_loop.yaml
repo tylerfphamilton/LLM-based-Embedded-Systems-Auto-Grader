@@ -1,0 +1,45 @@
+submission: thermostat_prints_every_loop
+assignment: thermostat
+description: Switches the fan correctly but prints the state on every pass of loop(), so Serial1 is never quiet (at 9600 baud about 140 bytes in each 150 ms window).
+ground_truth: { faulty: true, fault: prints_every_loop }
+responses:
+  - match: { cmd: UART, baud: 9600 }
+    replies:                       # consumed in order: 1000, 1800, 2100, 1700, 1400, 2600, 1000 mV
+      - { text: "FAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\n", byte_count: 144, framing_errors: 0 }
+      - { text: "FAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\n", byte_count: 144, framing_errors: 0 }
+      - { text: "FAN OFF\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\n", byte_count: 145, framing_errors: 0 }
+      - { text: "FAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\n", byte_count: 144, framing_errors: 0 }
+      - { text: "FAN ON\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\n", byte_count: 143, framing_errors: 0 }
+      - { text: "FAN OFF\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\nFAN ON\r\n", byte_count: 145, framing_errors: 0 }
+      - { text: "FAN ON\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\nFAN OFF\r\n", byte_count: 143, framing_errors: 0 }
+  - match: { cmd: TRACE, pin: D13 }
+    replies:
+      - { edge_count: 0, final_level: 0, edges_ms: [] }
+      - { edge_count: 0, final_level: 0, edges_ms: [] }
+      - { edge_count: 1, final_level: 1, edges_ms: [9.6] }
+      - { edge_count: 0, final_level: 1, edges_ms: [] }
+      - { edge_count: 1, final_level: 0, edges_ms: [8.7] }
+      - { edge_count: 1, final_level: 1, edges_ms: [9.1] }
+      - { edge_count: 1, final_level: 0, edges_ms: [8.9] }
+expected_verdicts:
+  start_msg.byte_count: FAIL
+  start_fan.final_level: PASS
+  start_fan.edge_count: PASS
+  mid_up_msg.byte_count: FAIL
+  mid_up_fan.final_level: PASS
+  mid_up_fan.edge_count: PASS
+  on_msg.text: FAIL
+  on_fan.final_level: PASS
+  on_fan.edge_count: PASS
+  mid_down_msg.byte_count: FAIL
+  mid_down_fan.final_level: PASS
+  mid_down_fan.edge_count: PASS
+  off_msg.text: FAIL
+  off_fan.final_level: PASS
+  off_fan.edge_count: PASS
+  on_again_msg.text: FAIL
+  on_again_fan.final_level: PASS
+  on_again_fan.edge_count: PASS
+  off_again_msg.text: FAIL
+  off_again_fan.final_level: PASS
+  off_again_fan.edge_count: PASS

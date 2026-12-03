@@ -1,0 +1,45 @@
+submission: thermostat_correct
+assignment: thermostat
+description: Reference solution. Fan on above 2.0 V, off below 1.5 V, keeps its state in between; prints FAN ON / FAN OFF once per change, reacting in a few ms.
+ground_truth: { faulty: false }
+responses:
+  - match: { cmd: UART, baud: 9600 }
+    replies:                       # consumed in order: 1000, 1800, 2100, 1700, 1400, 2600, 1000 mV
+      - { text: "", byte_count: 0, framing_errors: 0 }
+      - { text: "", byte_count: 0, framing_errors: 0 }
+      - { text: "FAN ON\r\n", byte_count: 8, framing_errors: 0 }
+      - { text: "", byte_count: 0, framing_errors: 0 }
+      - { text: "FAN OFF\r\n", byte_count: 9, framing_errors: 0 }
+      - { text: "FAN ON\r\n", byte_count: 8, framing_errors: 0 }
+      - { text: "FAN OFF\r\n", byte_count: 9, framing_errors: 0 }
+  - match: { cmd: TRACE, pin: D13 }
+    replies:
+      - { edge_count: 0, final_level: 0, edges_ms: [] }
+      - { edge_count: 0, final_level: 0, edges_ms: [] }
+      - { edge_count: 1, final_level: 1, edges_ms: [1.2] }
+      - { edge_count: 0, final_level: 1, edges_ms: [] }
+      - { edge_count: 1, final_level: 0, edges_ms: [0.9] }
+      - { edge_count: 1, final_level: 1, edges_ms: [1.4] }
+      - { edge_count: 1, final_level: 0, edges_ms: [1.1] }
+expected_verdicts:
+  start_msg.byte_count: PASS
+  start_fan.final_level: PASS
+  start_fan.edge_count: PASS
+  mid_up_msg.byte_count: PASS
+  mid_up_fan.final_level: PASS
+  mid_up_fan.edge_count: PASS
+  on_msg.text: PASS
+  on_fan.final_level: PASS
+  on_fan.edge_count: PASS
+  mid_down_msg.byte_count: PASS
+  mid_down_fan.final_level: PASS
+  mid_down_fan.edge_count: PASS
+  off_msg.text: PASS
+  off_fan.final_level: PASS
+  off_fan.edge_count: PASS
+  on_again_msg.text: PASS
+  on_again_fan.final_level: PASS
+  on_again_fan.edge_count: PASS
+  off_again_msg.text: PASS
+  off_again_fan.final_level: PASS
+  off_again_fan.edge_count: PASS

@@ -1,0 +1,45 @@
+submission: thermostat_no_hysteresis
+assignment: thermostat
+description: One threshold at 1.75 V instead of two, so the fan turns on at 1.8 V (between the thresholds, coming from below) and off again at 1.7 V (coming from above).
+ground_truth: { faulty: true, fault: no_hysteresis }
+responses:
+  - match: { cmd: UART, baud: 9600 }
+    replies:                       # consumed in order: 1000, 1800, 2100, 1700, 1400, 2600, 1000 mV
+      - { text: "", byte_count: 0, framing_errors: 0 }
+      - { text: "FAN ON\r\n", byte_count: 8, framing_errors: 0 }
+      - { text: "", byte_count: 0, framing_errors: 0 }
+      - { text: "FAN OFF\r\n", byte_count: 9, framing_errors: 0 }
+      - { text: "", byte_count: 0, framing_errors: 0 }
+      - { text: "FAN ON\r\n", byte_count: 8, framing_errors: 0 }
+      - { text: "FAN OFF\r\n", byte_count: 9, framing_errors: 0 }
+  - match: { cmd: TRACE, pin: D13 }
+    replies:
+      - { edge_count: 0, final_level: 0, edges_ms: [] }
+      - { edge_count: 1, final_level: 1, edges_ms: [1.0] }
+      - { edge_count: 0, final_level: 1, edges_ms: [] }
+      - { edge_count: 1, final_level: 0, edges_ms: [1.3] }
+      - { edge_count: 0, final_level: 0, edges_ms: [] }
+      - { edge_count: 1, final_level: 1, edges_ms: [1.1] }
+      - { edge_count: 1, final_level: 0, edges_ms: [0.8] }
+expected_verdicts:
+  start_msg.byte_count: PASS
+  start_fan.final_level: PASS
+  start_fan.edge_count: PASS
+  mid_up_msg.byte_count: FAIL
+  mid_up_fan.final_level: FAIL
+  mid_up_fan.edge_count: FAIL
+  on_msg.text: FAIL
+  on_fan.final_level: PASS
+  on_fan.edge_count: FAIL
+  mid_down_msg.byte_count: FAIL
+  mid_down_fan.final_level: FAIL
+  mid_down_fan.edge_count: FAIL
+  off_msg.text: FAIL
+  off_fan.final_level: PASS
+  off_fan.edge_count: FAIL
+  on_again_msg.text: PASS
+  on_again_fan.final_level: PASS
+  on_again_fan.edge_count: PASS
+  off_again_msg.text: PASS
+  off_again_fan.final_level: PASS
+  off_again_fan.edge_count: PASS

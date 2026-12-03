@@ -1,0 +1,267 @@
+{
+  "schema_version": "0.1",
+  "assignment": "thermostat_opus",
+  "description": "Thermostat with hysteresis: the DAC drives the sensor voltage on A0. The plan checks that the fan LED on D13 turns on above 2.0 V, turns off below 1.5 V and keeps its state in between, and that each change prints exactly one FAN ON / FAN OFF line on Serial1 at 9600 baud within 100 ms.",
+  "params": [],
+  "setup": {
+    "reset": true,
+    "boot_wait_ms": 1000
+  },
+  "assumptions": [
+    "Test voltages are 1300 mV (below 1.5 V), 1750 mV (between the thresholds) and 2200 mV (above 2.0 V), each at least 200 mV from a threshold, so the Nano's ADC error of up to about 1.2% does not matter.",
+    "The 100 ms limit is checked with a logic trace that starts when the voltage changes and lasts exactly 100 ms. The LED must have made its single change by the end of that window.",
+    "The serial window after each change is 1000 ms long. The line must arrive once, and nothing else may follow while the voltage holds steady.",
+    "Lines may end with \\r\\n (println) or just \\n.",
+    "The first DAC write (1000 mV) happens right after the 1000 ms boot wait. Anything the sketch prints during setup() before then cannot be seen.",
+    "The plan ends with A0 at 1000 mV, so the voltage is low when the next run resets the board."
+  ],
+  "not_graded": [
+    {
+      "requirement": "Read A0 with analogRead() at the default 10-bit resolution and convert it to volts without a library.",
+      "reason": "How the reading is done cannot be seen on the pins. Only the resulting thresholds are tested."
+    },
+    {
+      "requirement": "Comment your code, including the thresholds and the conversion to volts.",
+      "reason": "Code comments cannot be checked electrically."
+    }
+  ],
+  "steps": [
+    {
+      "op": "measure",
+      "id": "start_silent",
+      "requirement": "Nothing is printed on Serial1 at start-up while the voltage stays low.",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 500,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "byte_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "start_off",
+      "requirement": "The fan LED on D13 is off after reset.",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 500,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 0
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1000
+    },
+    {
+      "op": "wait",
+      "ms": 100
+    },
+    {
+      "op": "measure",
+      "id": "mid_rise_silent",
+      "requirement": "Rising to 1.75 V (between the thresholds) from below prints nothing.",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 500,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "byte_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "mid_rise_off",
+      "requirement": "Between 1.5 V and 2.0 V, coming from below, the fan stays off.",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 500,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 0
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1750
+    },
+    {
+      "op": "measure",
+      "id": "on_msg",
+      "requirement": "Rising above 2.0 V prints FAN ON exactly once and nothing more.",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 1000,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "matches",
+          "field": "text",
+          "value": "^FAN ON\\r?\\n$"
+        },
+        {
+          "op": "eq",
+          "field": "framing_errors",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "on_led",
+      "requirement": "The fan LED turns on within 100 ms when the voltage rises above 2.0 V.",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 100,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 1
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 2200
+    },
+    {
+      "op": "wait",
+      "ms": 100
+    },
+    {
+      "op": "measure",
+      "id": "mid_fall_silent",
+      "requirement": "Falling to 1.75 V (between the thresholds) from above prints nothing.",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 500,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "byte_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "mid_fall_on",
+      "requirement": "Between 1.5 V and 2.0 V, coming from above, the fan stays on.",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 500,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 1
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1750
+    },
+    {
+      "op": "measure",
+      "id": "off_msg",
+      "requirement": "Falling below 1.5 V prints FAN OFF exactly once and nothing more.",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 1000,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "matches",
+          "field": "text",
+          "value": "^FAN OFF\\r?\\n$"
+        },
+        {
+          "op": "eq",
+          "field": "framing_errors",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "off_led",
+      "requirement": "The fan LED turns off within 100 ms when the voltage falls below 1.5 V.",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 100,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 0
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1300
+    },
+    {
+      "op": "wait",
+      "ms": 100
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1000
+    }
+  ]
+}

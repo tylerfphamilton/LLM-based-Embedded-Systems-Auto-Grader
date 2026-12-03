@@ -1,0 +1,12 @@
+source: llm
+handout: handouts/pwm_1khz.md
+handout_sha256: fcf561dfe026c283899cfd46810c54c6468e3b6d2065d3220f6b6723485c3490
+model: claude-sonnet-5-5
+prompt_version: 8e546fcc
+attempts: 1
+notes: []
+tokens:
+  input: 12938
+  output: 754
+generated_at: '2026-12-03T00:32:51.392238+00:00'
+log: plans/logs/pwm_1khz_sonnet.log.json

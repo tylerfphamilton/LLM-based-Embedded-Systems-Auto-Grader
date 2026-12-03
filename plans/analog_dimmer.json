@@ -1,0 +1,67 @@
+{
+  "schema_version": "0.1",
+  "assignment": "analog_dimmer",
+  "description": "The voltage on A0 (0-3.3 V) sets the PWM duty cycle of an LED on D5 with analogWrite: proportional, 0 V -> 0 %, 3.3 V -> 100 %, within 3 percentage points, following a change within 50 ms.",
+  "setup": { "reset": true, "boot_wait_ms": 1000 },
+  "steps": [
+    { "op": "dac_set", "id": "in_500", "pin": "A0", "mv": 500 },
+    { "op": "wait", "ms": 100 },
+    {
+      "op": "measure", "id": "duty_500",
+      "requirement": "At 0.5 V on A0, D5 outputs PWM with a 15.2 % duty cycle (proportional to the voltage)",
+      "primitive": "freq_duty", "pin": "D5", "window_ms": 100,
+      "expect": [
+        { "field": "duty_pct", "op": "approx", "value": 15.2, "tol_abs": 3 },
+        { "field": "frequency_hz", "op": "not_null" }
+      ]
+    },
+
+    { "op": "dac_set", "id": "in_1650", "pin": "A0", "mv": 1650 },
+    { "op": "wait", "ms": 100 },
+    {
+      "op": "measure", "id": "duty_1650",
+      "requirement": "At 1.65 V on A0, D5 outputs PWM with a 50 % duty cycle (proportional to the voltage)",
+      "primitive": "freq_duty", "pin": "D5", "window_ms": 100,
+      "expect": [
+        { "field": "duty_pct", "op": "approx", "value": 50, "tol_abs": 3 },
+        { "field": "frequency_hz", "op": "not_null" }
+      ]
+    },
+
+    { "op": "dac_set", "id": "in_2800", "pin": "A0", "mv": 2800 },
+    { "op": "wait", "ms": 100 },
+    {
+      "op": "measure", "id": "duty_2800",
+      "requirement": "At 2.8 V on A0, D5 outputs PWM with an 84.8 % duty cycle (proportional to the voltage)",
+      "primitive": "freq_duty", "pin": "D5", "window_ms": 100,
+      "expect": [
+        { "field": "duty_pct", "op": "approx", "value": 84.8, "tol_abs": 3 },
+        { "field": "frequency_hz", "op": "not_null" }
+      ]
+    },
+
+    { "op": "dac_set", "id": "in_1000", "pin": "A0", "mv": 1000 },
+    { "op": "wait", "ms": 100 },
+    {
+      "op": "measure", "id": "duty_1000",
+      "requirement": "Back down at 1.0 V on A0, the duty cycle follows the voltage down to 30.3 %",
+      "primitive": "freq_duty", "pin": "D5", "window_ms": 100,
+      "expect": [
+        { "field": "duty_pct", "op": "approx", "value": 30.3, "tol_abs": 3 },
+        { "field": "frequency_hz", "op": "not_null" }
+      ]
+    }
+  ],
+  "not_graded": [
+    { "requirement": "Read A0 with analogRead(), not a library", "reason": "Not observable electrically" },
+    { "requirement": "Code is commented, including the reading-to-duty conversion", "reason": "Not observable electrically" },
+    { "requirement": "The duty cycle follows a change within 50 ms", "reason": "Checked only loosely: each measurement starts 100 ms after the voltage changes (the analog rules ask for at least 50 ms of settling), so a sketch slower than 50 ms but faster than 100 ms still passes" }
+  ],
+  "assumptions": [
+    "The expected duty cycle is the voltage / 3.3 V x 100 %: 0.5 V -> 15.2 %, 1.65 V -> 50 %, 2.8 V -> 84.8 %, 1.0 V -> 30.3 %",
+    "Tolerance is the handout's 3 percentage points; this also covers the Nano's analogRead reading up to about 1.2 % high (D70)",
+    "The PWM frequency is not checked: the handout doesn't give one, and analogWrite's core chooses it. Only that a PWM signal is present (frequency_hz is not null)",
+    "The test voltages stay within 200-3100 mV, the range the rig's DAC can output, so 0 % and 100 % are not measured directly",
+    "The last step comes back down from 2.8 V to 1.0 V, so a sketch that reads A0 only once or only ever increases the duty fails it"
+  ]
+}

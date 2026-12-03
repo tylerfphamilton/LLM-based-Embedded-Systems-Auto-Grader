@@ -1,0 +1,12 @@
+source: llm
+handout: handouts/thermostat.md
+handout_sha256: b4dd18c22fabc12e4aac22da899901fa07b553b01988c95fadbf31d2273e14e0
+model: claude-sonnet-5-5
+prompt_version: 8e546fcc
+attempts: 2
+notes: []
+tokens:
+  input: 32275
+  output: 8629
+generated_at: '2026-12-02T22:20:46.739543+00:00'
+log: plans/logs/thermostat_sonnet.log.json

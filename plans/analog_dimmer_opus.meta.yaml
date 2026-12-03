@@ -1,0 +1,12 @@
+source: llm
+handout: handouts/analog_dimmer.md
+handout_sha256: 88c79dac380cb0691380aecd3ae06f28460e032617c2ae8fd0d992a50e11b59a
+model: claude-opus-5-5
+prompt_version: 8e546fcc
+attempts: 1
+notes: []
+tokens:
+  input: 13123
+  output: 2660
+generated_at: '2026-12-02T22:17:11.393779+00:00'
+log: plans/logs/analog_dimmer_opus.log.json

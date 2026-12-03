@@ -36,7 +36,9 @@ from grader.plan import (
 STANDARD_BAUDS = (300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400)
 
 # What the firmware's ARM accepts, and how many it can run at once (docs/protocol.md).
-ARMABLE = ("edge_delay", "freq_duty", "logic_trace", "uart_read")
+ARMABLE = ("analog_read", "edge_delay", "freq_duty", "logic_trace", "uart_read")
+# The DAC's output buffer can't get within ~0.2 V of either rail (docs/protocol.md).
+DAC_MIN_MV, DAC_MAX_MV = 200, 3100
 MAX_ARMED = 4
 DRIVE_TYPES = (DriveLevelStep, DrivePulseStep, DriveBounceStep)
 
@@ -127,7 +129,11 @@ def _check_step(errors: _Errors, where: str, step: Any, pinmap: PinMap) -> None:
             errors.append(f"{where}: uart_send payload must be 1–256 bytes.")
     elif isinstance(step, DacSetStep):
         _check_pin(errors, where, "DAC", step.pin, "dac", pinmap)
-        errors.range(where, "mv", step.mv, 0, 3300)
+        if not DAC_MIN_MV <= step.mv <= DAC_MAX_MV:
+            errors.append(
+                f"{where}: mv {step.mv} is outside what the DAC can output "
+                f"({DAC_MIN_MV}–{DAC_MAX_MV} mV; its buffer can't get within 0.2 V of either rail)."
+            )
     elif isinstance(step, I2cEmuStep):
         _require_bus(errors, where, ("i2c_sda", "i2c_scl"), pinmap)
         errors.range(where, "addr", step.addr, 0x08, 0x77)

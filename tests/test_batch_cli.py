@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import shutil
 from pathlib import Path
 
@@ -43,12 +44,21 @@ def test_rates_undefined_without_labels() -> None:
 
 @pytest.mark.parametrize(
     ("assignment", "faulty", "correct", "errors", "borderline"),
-    [("pwm_1khz", 3, 4, 2, 1), ("button_toggle", 4, 3, 8, 0), ("blink_2hz", 2, 1, 0, 0)],
+    [
+        ("pwm_1khz", 3, 4, 2, 1),
+        ("button_toggle", 4, 3, 8, 0),
+        ("blink_2hz", 2, 1, 0, 0),
+        ("uart_id", 3, 1, 0, 0),
+        ("analog_dimmer", 2, 1, 0, 0),
+        ("thermostat", 2, 1, 0, 0),
+    ],
 )
 def test_example_batches(
     assignment, faulty, correct, errors, borderline, pinmap, rig_profile, tmp_path
 ) -> None:
-    folder = {"pwm_1khz": "pwm", "button_toggle": "button", "blink_2hz": "blink"}[assignment]
+    folder = {"pwm_1khz": "pwm", "button_toggle": "button", "blink_2hz": "blink"}.get(
+        assignment, assignment
+    )
     rows, m = run_batch(
         load_plan(ROOT / "plans" / f"{assignment}.json"),
         (ROOT / "scenarios" / folder).glob("*.yaml"),
@@ -65,7 +75,10 @@ def test_example_batches(
     assert list(table[0])[-1] == "elapsed_s" and all(r["elapsed_s"] for r in table)
     for r in rows:
         assert (tmp_path / r.submission / "report.md").exists()
-        assert (tmp_path / r.submission / "report.json").exists()
+        report = json.loads((tmp_path / r.submission / "report.json").read_text("utf-8"))
+        tx = [e["line"] for e in report["command_log"] if e["dir"] == "tx"]
+        # Same setup for every assignment: release D2 and set the DAC low before RESET (D71).
+        assert tx[1:4] == ["DRIVE D2 RELEASE", "DAC A0 200", "RESET"], r.submission
 
 
 def test_md_escape() -> None:

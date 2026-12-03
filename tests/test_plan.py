@@ -161,12 +161,12 @@ def test_at_most_four_concurrent_measurements(pinmap) -> None:
 
 
 def test_only_armable_primitives_run_concurrently(pinmap) -> None:
-    adc = {
-        "op": "measure", "id": "adc", "requirement": "r", "primitive": "analog_read", "pin": "A0",
-        "samples": 10, "expect": [{"field": "mean_mv", "op": "le", "value": 100}],
+    i2c = {
+        "op": "measure", "id": "i2c", "requirement": "r", "primitive": "i2c_log",
+        "window_ms": 10, "expect": [{"field": "read_count", "op": "ge", "value": 1}],
     }  # fmt: skip
-    errors = _errors([_armed(adc), PRESS], pinmap)
-    assert any("primitive 'analog_read' cannot run concurrently" in e for e in errors), errors
+    errors = _errors([_armed(i2c), PRESS], pinmap)
+    assert any("primitive 'i2c_log' cannot run concurrently" in e for e in errors), errors
 
 
 def test_delay_from_a_driven_pin_needs_that_drive_next(pinmap) -> None:
@@ -187,3 +187,24 @@ def test_pins_sharing_an_edge_interrupt_line(pinmap) -> None:
     delay = {**LED_DELAY, "from_pin": "D5", "from_edge": "rising"}
     assert any("pins D5 and D13 share" in e for e in _errors([delay], shared))
     assert _errors([_armed(LED_DELAY), _armed({**TRACE_D13, "pin": "D5"}), PRESS], pinmap) == []
+
+
+DAC = {"op": "dac_set", "pin": "A0", "mv": 1650}
+ADC = {
+    "op": "measure", "id": "adc", "requirement": "r", "primitive": "analog_read", "pin": "D5",
+    "samples": 1000, "expect": [{"field": "mean_mv", "op": "ge", "value": 100}],
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("mv", [199, 3101, 0, 3300])
+def test_dac_range_is_what_the_buffer_can_output(mv, pinmap) -> None:
+    (err,) = _errors([{**DAC, "mv": mv}], pinmap)
+    assert f"mv {mv} is outside what the DAC can output (200–3100 mV" in err
+
+
+def test_dac_range_limits_are_valid(pinmap) -> None:
+    assert _errors([{**DAC, "mv": 200}, {**DAC, "mv": 3100}], pinmap) == []
+
+
+def test_analog_read_can_run_with_a_dac_step(pinmap) -> None:
+    assert _errors([_armed(ADC), DAC], pinmap) == []

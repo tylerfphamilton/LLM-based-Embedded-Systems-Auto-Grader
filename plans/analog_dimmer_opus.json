@@ -1,0 +1,194 @@
+{
+  "schema_version": "0.1",
+  "assignment": "analog_dimmer_opus",
+  "description": "Sets several voltages on A0 with the DAC and checks that the PWM duty cycle on D5 follows the line 0 V → 0 %, 3.3 V → 100 % within ±3 percentage points, no more than 50 ms after each change (rising and falling).",
+  "params": [],
+  "setup": {
+    "reset": true,
+    "boot_wait_ms": 1000
+  },
+  "assumptions": [
+    "The rig's DAC can only output 200–3100 mV, so the 0 V and 3.3 V end points are checked at nearby voltages (200 mV and 3100 mV) on the same line.",
+    "Expected duty cycles are computed as mV / 3300 × 100 %, using the ±3 percentage point tolerance from the handout.",
+    "Each measurement starts 50 ms after the voltage change, which is the 50 ms response limit from the handout.",
+    "A 100 ms freq_duty window covers many periods of the Nano's default analogWrite PWM (about 500 Hz)."
+  ],
+  "steps": [
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 200
+    },
+    {
+      "op": "wait",
+      "ms": 50
+    },
+    {
+      "op": "measure",
+      "primitive": "freq_duty",
+      "id": "duty_200mv",
+      "requirement": "At 0.2 V on A0 the duty cycle on D5 is about 6 % (±3 points).",
+      "pin": "D5",
+      "window_ms": 100,
+      "expect": [
+        {
+          "op": "approx",
+          "field": "duty_pct",
+          "value": 6.1,
+          "tol_abs": 3
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1000
+    },
+    {
+      "op": "wait",
+      "ms": 50
+    },
+    {
+      "op": "measure",
+      "primitive": "freq_duty",
+      "id": "duty_1000mv",
+      "requirement": "Within 50 ms of A0 rising to 1.0 V, the duty cycle on D5 is about 30 % (±3 points).",
+      "pin": "D5",
+      "window_ms": 100,
+      "expect": [
+        {
+          "op": "approx",
+          "field": "duty_pct",
+          "value": 30.3,
+          "tol_abs": 3
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 1650
+    },
+    {
+      "op": "wait",
+      "ms": 50
+    },
+    {
+      "op": "measure",
+      "primitive": "freq_duty",
+      "id": "duty_1650mv",
+      "requirement": "Within 50 ms of A0 changing to 1.65 V, the duty cycle on D5 is about 50 % (±3 points).",
+      "pin": "D5",
+      "window_ms": 100,
+      "expect": [
+        {
+          "op": "approx",
+          "field": "duty_pct",
+          "value": 50.0,
+          "tol_abs": 3
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 2500
+    },
+    {
+      "op": "wait",
+      "ms": 50
+    },
+    {
+      "op": "measure",
+      "primitive": "freq_duty",
+      "id": "duty_2500mv",
+      "requirement": "Within 50 ms of A0 changing to 2.5 V, the duty cycle on D5 is about 76 % (±3 points).",
+      "pin": "D5",
+      "window_ms": 100,
+      "expect": [
+        {
+          "op": "approx",
+          "field": "duty_pct",
+          "value": 75.8,
+          "tol_abs": 3
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 3100
+    },
+    {
+      "op": "wait",
+      "ms": 50
+    },
+    {
+      "op": "measure",
+      "primitive": "freq_duty",
+      "id": "duty_3100mv",
+      "requirement": "Within 50 ms of A0 changing to 3.1 V, the duty cycle on D5 is about 94 % (±3 points).",
+      "pin": "D5",
+      "window_ms": 100,
+      "expect": [
+        {
+          "op": "approx",
+          "field": "duty_pct",
+          "value": 93.9,
+          "tol_abs": 3
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "pin": "A0",
+      "mv": 500
+    },
+    {
+      "op": "wait",
+      "ms": 50
+    },
+    {
+      "op": "measure",
+      "primitive": "freq_duty",
+      "id": "duty_fall_500mv",
+      "requirement": "Within 50 ms of A0 dropping from 3.1 V to 0.5 V, the duty cycle on D5 falls to about 15 % (±3 points).",
+      "pin": "D5",
+      "window_ms": 100,
+      "expect": [
+        {
+          "op": "approx",
+          "field": "duty_pct",
+          "value": 15.2,
+          "tol_abs": 3
+        }
+      ]
+    }
+  ],
+  "not_graded": [
+    {
+      "requirement": "Read A0 with analogRead() at the default 10-bit resolution, without a library.",
+      "reason": "Which function or library the code uses can't be seen electrically. Only the resulting duty cycle is checked."
+    },
+    {
+      "requirement": "Set the brightness with analogWrite() on D5 (8 bits).",
+      "reason": "Which API produces the PWM can't be seen electrically. Only the duty cycle on D5 is checked."
+    },
+    {
+      "requirement": "0 V gives exactly 0 % and 3.3 V gives exactly 100 %.",
+      "reason": "The rig's DAC can't output below 200 mV or above 3100 mV. Also, a constant level has no PWM edges to measure, so these points are checked at 200 mV and 3100 mV instead."
+    },
+    {
+      "requirement": "PWM frequency.",
+      "reason": "The handout says the frequency is not graded."
+    },
+    {
+      "requirement": "No serial output is needed.",
+      "reason": "This is not a requirement to check, and the serial port isn't used."
+    },
+    {
+      "requirement": "Comment your code, including the reading-to-duty-cycle conversion.",
+      "reason": "Comments and code style can't be observed electrically."
+    }
+  ]
+}

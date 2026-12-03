@@ -1,0 +1,330 @@
+{
+  "schema_version": "0.1",
+  "assignment": "thermostat",
+  "description": "A voltage on A0 stands for the temperature. The fan (LED on D13) turns on above 2.0 V and off below 1.5 V, keeping its state in between (hysteresis), is off after reset, and each change prints FAN ON or FAN OFF once on Serial1 at 9600 baud, within 100 ms.",
+  "setup": {
+    "reset": true,
+    "boot_wait_ms": 1000
+  },
+  "steps": [
+    {
+      "op": "measure",
+      "id": "start_msg",
+      "concurrent_with_next": true,
+      "requirement": "Below both thresholds (1.0 V), the fan stays off after reset and nothing is printed",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 150,
+      "expect": [
+        {
+          "field": "byte_count",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "start_fan",
+      "concurrent_with_next": true,
+      "requirement": "Below both thresholds (1.0 V), the fan stays off after reset and nothing is printed",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 120,
+      "expect": [
+        {
+          "field": "final_level",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "field": "edge_count",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "id": "start_in",
+      "pin": "A0",
+      "mv": 1000
+    },
+    {
+      "op": "measure",
+      "id": "mid_up_msg",
+      "concurrent_with_next": true,
+      "requirement": "Between the thresholds coming from below (1.8 V), the fan stays off and nothing is printed (hysteresis)",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 150,
+      "expect": [
+        {
+          "field": "byte_count",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "mid_up_fan",
+      "concurrent_with_next": true,
+      "requirement": "Between the thresholds coming from below (1.8 V), the fan stays off and nothing is printed (hysteresis)",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 120,
+      "expect": [
+        {
+          "field": "final_level",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "field": "edge_count",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "id": "mid_up_in",
+      "pin": "A0",
+      "mv": 1800
+    },
+    {
+      "op": "measure",
+      "id": "on_msg",
+      "concurrent_with_next": true,
+      "requirement": "Above 2.0 V (2.1 V), the fan turns on within 100 ms and FAN ON is printed once",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 150,
+      "expect": [
+        {
+          "field": "text",
+          "op": "matches",
+          "value": "^FAN ON\r?\n$"
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "on_fan",
+      "concurrent_with_next": true,
+      "requirement": "Above 2.0 V (2.1 V), the fan turns on within 100 ms and FAN ON is printed once",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 120,
+      "expect": [
+        {
+          "field": "final_level",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "field": "edge_count",
+          "op": "eq",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "id": "on_in",
+      "pin": "A0",
+      "mv": 2100
+    },
+    {
+      "op": "measure",
+      "id": "mid_down_msg",
+      "concurrent_with_next": true,
+      "requirement": "Between the thresholds coming from above (1.7 V), the fan stays on and nothing is printed (hysteresis)",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 150,
+      "expect": [
+        {
+          "field": "byte_count",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "mid_down_fan",
+      "concurrent_with_next": true,
+      "requirement": "Between the thresholds coming from above (1.7 V), the fan stays on and nothing is printed (hysteresis)",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 120,
+      "expect": [
+        {
+          "field": "final_level",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "field": "edge_count",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "id": "mid_down_in",
+      "pin": "A0",
+      "mv": 1700
+    },
+    {
+      "op": "measure",
+      "id": "off_msg",
+      "concurrent_with_next": true,
+      "requirement": "Below 1.5 V (1.4 V), the fan turns off within 100 ms and FAN OFF is printed once",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 150,
+      "expect": [
+        {
+          "field": "text",
+          "op": "matches",
+          "value": "^FAN OFF\r?\n$"
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "off_fan",
+      "concurrent_with_next": true,
+      "requirement": "Below 1.5 V (1.4 V), the fan turns off within 100 ms and FAN OFF is printed once",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 120,
+      "expect": [
+        {
+          "field": "final_level",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "field": "edge_count",
+          "op": "eq",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "id": "off_in",
+      "pin": "A0",
+      "mv": 1400
+    },
+    {
+      "op": "measure",
+      "id": "on_again_msg",
+      "concurrent_with_next": true,
+      "requirement": "Above 2.0 V again (2.6 V), the fan turns on again and FAN ON is printed once",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 150,
+      "expect": [
+        {
+          "field": "text",
+          "op": "matches",
+          "value": "^FAN ON\r?\n$"
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "on_again_fan",
+      "concurrent_with_next": true,
+      "requirement": "Above 2.0 V again (2.6 V), the fan turns on again and FAN ON is printed once",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 120,
+      "expect": [
+        {
+          "field": "final_level",
+          "op": "eq",
+          "value": 1
+        },
+        {
+          "field": "edge_count",
+          "op": "eq",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "id": "on_again_in",
+      "pin": "A0",
+      "mv": 2600
+    },
+    {
+      "op": "measure",
+      "id": "off_again_msg",
+      "concurrent_with_next": true,
+      "requirement": "Below 1.5 V again (1.0 V), the fan turns off again and FAN OFF is printed once",
+      "primitive": "uart_read",
+      "baud": 9600,
+      "window_ms": 150,
+      "expect": [
+        {
+          "field": "text",
+          "op": "matches",
+          "value": "^FAN OFF\r?\n$"
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "off_again_fan",
+      "concurrent_with_next": true,
+      "requirement": "Below 1.5 V again (1.0 V), the fan turns off again and FAN OFF is printed once",
+      "primitive": "logic_trace",
+      "pin": "D13",
+      "window_ms": 120,
+      "expect": [
+        {
+          "field": "final_level",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "field": "edge_count",
+          "op": "eq",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "dac_set",
+      "id": "off_again_in",
+      "pin": "A0",
+      "mv": 1000
+    }
+  ],
+  "not_graded": [
+    {
+      "requirement": "Read A0 with analogRead(), not a library",
+      "reason": "Not observable electrically"
+    },
+    {
+      "requirement": "Code is commented, including the thresholds and the reading-to-volts conversion",
+      "reason": "Not observable electrically"
+    }
+  ],
+  "assumptions": [
+    "Thresholds are tested at least 100 mV away on each side (2.1 V and 2.6 V above 2.0 V; 1.4 V and 1.0 V below 1.5 V), never at the threshold: the Nano's analogRead reads up to about 1.2 % high (D70)",
+    "The hysteresis band is checked from both directions at 1.8 V (from below, fan stays off) and 1.7 V (from above, fan stays on), each 200 mV from both thresholds",
+    "The rig sets A0 to 200 mV before every reset (D71), so the sketch boots well below both thresholds with the fan off",
+    "Each change is one concurrent group armed before the voltage changes: the LED is traced for 120 ms (the handout's 100 ms plus margin) and Serial1 is read for 150 ms",
+    "'Nothing printed' means no bytes at all in the 150 ms window; a message is exactly one line, ending in \n with an optional \r",
+    "Exactly one LED edge per change (edge_count 1) also catches a fan that flickers or switches twice"
+  ]
+}

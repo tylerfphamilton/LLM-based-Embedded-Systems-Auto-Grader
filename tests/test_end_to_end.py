@@ -18,7 +18,7 @@ from grader.fake_rig import FakeDevice, Scenario, load_scenario
 from grader.feedback import FeedbackResult
 from grader.flasher import ArduinoCliFlasher, Flasher, FlashResult, Submission
 from grader.pinmap import pinmap_hash
-from grader.plan import PlanError, load_plan
+from grader.plan import PlanError, load_plan, parse_plan
 from grader.report import render_markdown
 from grader.runner import run
 from grader.transport import ARDUINO_VID, FakeTransport
@@ -61,9 +61,10 @@ def test_button_uses_arm_collect_on_the_wire(pinmap, rig_profile) -> None:
     scenario = load_scenario(ROOT / "scenarios/button/correct.yaml")
     report = grade_scenario(plan_for(scenario), scenario, pinmap=pinmap, rig_profile=rig_profile)
     tx = [e.line for e in report.command_log if e.dir == "tx"]
-    assert tx[:9] == [
+    assert tx[:10] == [
         "PING",
         "DRIVE D2 RELEASE",  # setup: undo whatever the previous plan left driven
+        "DAC A0 200",  # and the DAC voltage, which also survives RESET
         "RESET",
         "WAIT 1000",
         "DRIVE D2 RELEASE",
@@ -72,7 +73,7 @@ def test_button_uses_arm_collect_on_the_wire(pinmap, rig_profile) -> None:
         "ARM UART 9600 READ 200",
         "DRIVE D2 BOUNCE 7 1000 LOW",
     ]
-    assert tx[9:11] == ["COLLECT 0", "COLLECT 1"]
+    assert tx[10:12] == ["COLLECT 0", "COLLECT 1"]
     # Simulated time advances with the board-side waits/windows, so timestamps are meaningful.
     assert report.command_log[-1].t_ms > 1000
 
@@ -114,7 +115,8 @@ def test_malformed_reply_is_error(pinmap, rig_profile) -> None:
 def test_setup_failure_marks_everything_error(pinmap, rig_profile) -> None:
     r = _pwm_run(pinmap, rig_profile, {"fail_command": {"cmd": "RESET", "error": "ERR INTERNAL"}})
     assert set(r.verdicts().values()) == {Verdict.ERROR}
-    assert [e.line for e in r.command_log if e.dir == "tx"] == ["PING", "DRIVE D2 RELEASE", "RESET"]
+    tx = [e.line for e in r.command_log if e.dir == "tx"]
+    assert tx == ["PING", "DRIVE D2 RELEASE", "DAC A0 200", "RESET"]
 
 
 class CompileFails(Flasher):
@@ -238,8 +240,83 @@ def test_setup_releases_drive_pins_before_reset(pinmap, rig_profile) -> None:
     scenario = load_scenario(ROOT / "scenarios/pwm/correct.yaml")
     report = grade_scenario(plan_for(scenario), scenario, pinmap=pinmap, rig_profile=rig_profile)
     tx = [e.line for e in report.command_log if e.dir == "tx"]
-    assert tx[:3] == ["PING", "DRIVE D2 RELEASE", "RESET"]
+    assert tx[:4] == ["PING", "DRIVE D2 RELEASE", "DAC A0 200", "RESET"]
     tbd = pinmap.model_copy(deep=True)
     tbd.pins["D2"].stm32 = "TBD"  # not wired: nothing to release
     report = grade_scenario(plan_for(scenario), scenario, pinmap=tbd, rig_profile=rig_profile)
-    assert [e.line for e in report.command_log if e.dir == "tx"][1] == "RESET"
+    assert [e.line for e in report.command_log if e.dir == "tx"][1:3] == ["DAC A0 200", "RESET"]
+
+
+def test_setup_sets_the_dac_to_its_lowest_output_before_reset(pinmap, rig_profile) -> None:
+    # The DAC holds its voltage across RESET too (D71): a thermostat sketch must not boot
+    # with the fan already on because the previous plan ended at 2.6 V.
+    scenario = load_scenario(ROOT / "scenarios/pwm/correct.yaml")
+    report = grade_scenario(plan_for(scenario), scenario, pinmap=pinmap, rig_profile=rig_profile)
+    tx = [e.line for e in report.command_log if e.dir == "tx"]
+    assert tx.index("DAC A0 200") < tx.index("RESET")
+    assert [line for line in tx if line.startswith("DAC")] == ["DAC A0 200"]
+    tbd = pinmap.model_copy(deep=True)
+    tbd.pins["A0"].stm32 = "TBD"  # DAC pin not wired: no DAC command at all
+    report = grade_scenario(plan_for(scenario), scenario, pinmap=tbd, rig_profile=rig_profile)
+    tx = [e.line for e in report.command_log if e.dir == "tx"]
+    assert tx[:3] == ["PING", "DRIVE D2 RELEASE", "RESET"]
+    assert not any(line.startswith("DAC") for line in tx)
+
+
+# --- armed measurements: collected shortest window first; late trace edges flagged (D71) --
+
+
+def _msg_and_led_plan():
+    """A 1000 ms serial read and a 100 ms LED trace, armed around one DAC step."""
+    measure = {"op": "measure", "requirement": "r", "concurrent_with_next": True}
+    return parse_plan(
+        {
+            "schema_version": "0.1", "assignment": "t", "description": "x",
+            "setup": {"reset": False, "boot_wait_ms": 0},
+            "steps": [
+                {**measure, "id": "msg", "primitive": "uart_read", "baud": 9600,
+                 "window_ms": 1000, "expect": [{"field": "byte_count", "op": "eq", "value": 0}]},
+                {**measure, "id": "led", "primitive": "logic_trace", "pin": "D13",
+                 "window_ms": 100, "expect": [{"field": "final_level", "op": "eq", "value": 1}]},
+                {"op": "dac_set", "pin": "A0", "mv": 2100},
+            ],
+        }
+    )  # fmt: skip
+
+
+def _led_edge_at(edge_ms: float) -> Scenario:
+    return Scenario.model_validate(
+        {
+            "submission": "s",
+            "responses": [
+                {"match": {"cmd": "UART"}, "reply": {"text": "", "byte_count": 0,
+                                                     "framing_errors": 0}},
+                {"match": {"cmd": "TRACE"}, "reply": {"edge_count": 1, "final_level": 1,
+                                                      "edges_ms": [edge_ms]}},
+            ],
+        }
+    )  # fmt: skip
+
+
+def _grade_led(edge_ms: float, pinmap, rig_profile):
+    plan, scenario = _msg_and_led_plan(), _led_edge_at(edge_ms)
+    return grade_scenario(plan, scenario, pinmap=pinmap, rig_profile=rig_profile)
+
+
+def test_armed_measurements_are_collected_shortest_window_first(pinmap, rig_profile) -> None:
+    r = _grade_led(50.0, pinmap, rig_profile)
+    tx = [e.line for e in r.command_log if e.dir == "tx"]
+    assert [x for x in tx if x.startswith(("ARM", "COLLECT"))] == [
+        "ARM UART 9600 READ 1000", "ARM TRACE D13 100", "COLLECT 1", "COLLECT 0",
+    ]  # fmt: skip
+    assert [c.id for c in r.checks] == ["msg.byte_count", "led.final_level"]  # plan order
+    assert r.rig_faults == []
+
+
+def test_trace_edges_after_its_window_are_a_rig_fault(pinmap, rig_profile) -> None:
+    r = _grade_led(393.5, pinmap, rig_profile)
+    (fault,) = r.rig_faults
+    assert "edge at 393.5 ms, after its 100 ms window" in fault and "D71" in fault
+    assert r.verdicts()["led.final_level"] == Verdict.PASS  # recorded, verdict unchanged
+    r = _grade_led(104.0, pinmap, rig_profile)
+    assert r.rig_faults == []  # within the 5 ms slack

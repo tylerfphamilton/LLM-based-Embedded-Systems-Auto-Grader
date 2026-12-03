@@ -18,7 +18,7 @@ from grader.planner import PLAN_TOOL
 from grader.wiring import WiringError, plan_connections, render_wiring, wiring_path
 
 ROOT = Path(__file__).resolve().parent.parent
-HAND_PLANS = ["blink_2hz", "pwm_1khz", "button_toggle", "uart_id"]
+HAND_PLANS = ["blink_2hz", "pwm_1khz", "button_toggle", "uart_id", "analog_dimmer", "thermostat"]
 runner = CliRunner()
 
 
@@ -141,6 +141,20 @@ def test_committed_guides_are_fresh_and_deterministic(name, pinmap) -> None:
     assert text == _guide(name, pinmap) and "\r" not in text
     committed = wiring_path(ROOT / "plans" / f"{name}.json").read_text(encoding="utf-8")
     assert committed.replace("\r\n", "\n") == text, f"regenerate: grader wiring --plan {name}"
+
+
+@pytest.mark.parametrize(
+    ("name", "pins"),
+    [
+        ("analog_dimmer", ["GND", "D5", "A0", "RST"]),
+        ("thermostat", ["GND", "D0", "D1", "D13", "A0", "RST"]),  # D0 comes with D1 (a pair)
+    ],
+)
+def test_analog_guides_list_their_pins(name, pins, pinmap) -> None:
+    text = _guide(name, pinmap)
+    rows = {line.split(" | ")[1]: line for line in text.splitlines() if line.startswith("| ")}
+    assert [k for k in rows if k != "Nano 33 BLE pin"] == pins
+    assert "| A2 | PA4 | 1 kΩ in series | rig drives | analog input" in rows["A0"]
 
 
 def test_pinmap_hash_ignores_the_wiring_fields(pinmap) -> None:

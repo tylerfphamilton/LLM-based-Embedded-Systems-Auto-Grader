@@ -159,6 +159,23 @@ grader wiring --plan plans/button_toggle.json            # writes plans/wiring_g
 grader wiring --plan plans/button_toggle.json --print    # or to stdout
 ```
 
+## Assignments
+
+The five assignments the project reports, each with a mock handout, a hand-written plan,
+a wiring guide, simulated submissions and a benchmark:
+
+| Assignment | Plan | What is graded | Pins |
+|---|---|---|---|
+| Hardware PWM | `plans/pwm_1khz.json` | 1 kHz, 25 % duty on D5 | D5 |
+| Button toggle | `plans/button_toggle.json` | a bouncy button on D2 toggles the LED once per press and prints `ON`/`OFF` | D2, D13, Serial1 |
+| UART student ID | `plans/uart_id.json` | replies to serial commands with per-student values (D63–D65) | Serial1 |
+| Analog dimmer | `plans/analog_dimmer.json` | the voltage on A0 sets the PWM duty on D5, ±3 points (D72) | A0, D5 |
+| Thermostat | `plans/thermostat.json` | fan (LED on D13) on above 2.0 V, off below 1.5 V, hysteresis in between, `FAN ON`/`FAN OFF` on Serial1 (D72) | A0, D13, Serial1 |
+
+`plans/blink_2hz.json` is a small example used by the tests. The analog benchmarks
+(`benchmark/analog_dimmer/`, `benchmark/thermostat/`) list the planned sketches in their
+READMEs; the sketches are still to be written.
+
 ## Adding an assignment
 
 No Python changes:

@@ -1,0 +1,67 @@
+{
+  "schema_version": "0.1",
+  "assignment": "pwm_1khz_opus",
+  "description": "Checks that a 1 kHz, 25 % duty square wave appears on D5 by itself after reset, without any serial input or button press.",
+  "setup": {
+    "reset": true,
+    "boot_wait_ms": 1000
+  },
+  "steps": [
+    {
+      "op": "measure",
+      "id": "starts",
+      "primitive": "freq_duty",
+      "pin": "D5",
+      "window_ms": 50,
+      "requirement": "After reset, a signal appears on D5 by itself, without any serial input or button press.",
+      "expect": [
+        {
+          "op": "not_null",
+          "field": "frequency_hz"
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "id": "pwm",
+      "primitive": "freq_duty",
+      "pin": "D5",
+      "window_ms": 200,
+      "requirement": "The signal on D5 has a frequency of 1 kHz and a duty cycle of 25 %.",
+      "expect": [
+        {
+          "op": "approx",
+          "field": "frequency_hz",
+          "value": 1000,
+          "tol_pct": 2
+        },
+        {
+          "op": "approx",
+          "field": "duty_pct",
+          "value": 25,
+          "tol_abs": 1
+        }
+      ]
+    }
+  ],
+  "assumptions": [
+    "The handout gives no frequency tolerance, so the default of ±2 % is used (980–1020 Hz).",
+    "The handout gives no duty-cycle tolerance, so the default of ±1 percentage point is used (24–26 %).",
+    "Measuring starts 1000 ms after reset because the Nano needs about 0.5 s to boot before setup() runs. 'Shortly after reset' is read as within that time.",
+    "A 200 ms window (about 200 periods) is long enough to average the frequency and duty cycle."
+  ],
+  "not_graded": [
+    {
+      "requirement": "Use one of the nRF52840's hardware timers / PWM peripherals, not loop()-based toggling with delay()/delayMicroseconds() or analogWrite().",
+      "reason": "The pin shows the same signal whichever way it is made, so this is checked at the TA code review."
+    },
+    {
+      "requirement": "Comment the register values or constants you chose and explain how you computed them.",
+      "reason": "Comments and code style can't be seen on the pins. They are checked at the TA review."
+    },
+    {
+      "requirement": "Submit a single sketch folder with the .ino file and any .cpp/.h files it uses.",
+      "reason": "This is about how you hand in the files, which the test rig can't measure."
+    }
+  ]
+}
