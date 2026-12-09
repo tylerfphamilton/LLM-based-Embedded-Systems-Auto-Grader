@@ -1,7 +1,8 @@
 # Canonical runs for the final results, read by scripts/results_tables.py.
 # Folders are under out/. Each grader lists its runs; a run is one folder, or a list of
 # folders merged into one (base sketches + sketches added later). Several runs of one
-# grader are repeats and are reported as a range.
+# grader are repeats and are reported as a range. cor_* folders: the extra correct sketches
+# (button 10-14, uart 01-05, dimmer 05-09, thermostat 04-08), run from scratch/new_correct/.
 prices:   # USD per million tokens, copied from config/llm*.yaml (plan-generation cost)
   claude-opus-5-5:   {input: 4.0, output: 20.0}
   claude-sonnet-5-5: {input: 2.0, output: 10.0}
@@ -23,36 +24,36 @@ assignments:
 
   button_toggle:
     title: Button toggle
-    hand:   [btn17_final_button_toggle]
-    opus:   [btn17_final_button_toggle_opus_c]
-    sonnet: [btn17_final_button_toggle_sonnet]
-    code:   [code_btn_v2, code_btn_v3]   # two repeat runs, same reviewed requirement list
+    hand:   [[btn17_final_button_toggle, cor_btn_hand]]
+    opus:   [[btn17_final_button_toggle_opus_c, cor_btn_opus]]
+    sonnet: [[btn17_final_button_toggle_sonnet, cor_btn_sonnet]]
+    code:   [[code_btn_v2, cor_code_btn], [code_btn_v3, cor_code_btn]]   # two repeat runs, same reviewed requirement list; new correct sketches run once
     plans:  {opus: button_toggle_opus_c, sonnet: button_toggle_sonnet_c}
     feedback: {runs: [fb_button]}
 
   uart_id:
     title: UART student ID
-    hand:   [uart_id_hw]
-    opus:   [uart_id_hw_opus_p]
-    sonnet: [uart_id_hw_sonnet_p]
-    code:   [code_uart_v2]
+    hand:   [[uart_id_hw, cor_uart_hand]]
+    opus:   [[uart_id_hw_opus_p, cor_uart_opus]]
+    sonnet: [[uart_id_hw_sonnet_p, cor_uart_sonnet]]
+    code:   [[code_uart_v2, cor_code_uart]]
     plans:  {opus: uart_id_opus_p, sonnet: uart_id_sonnet_p}
     feedback: {runs: [fb_uart]}
 
   analog_dimmer:
     title: Analog dimmer
-    hand:   [[dimmer_hw, dimmer_new_hand]]
-    opus:   [[dimmer_hw_opus, dimmer_new_opus]]
-    sonnet: [[dimmer_hw_sonnet, dimmer_new_sonnet]]
-    code:   [[code_dimmer, code_dimmer_new]]
+    hand:   [[dimmer_hw, dimmer_new_hand, cor_dimmer_hand]]
+    opus:   [[dimmer_hw_opus, dimmer_new_opus, cor_dimmer_opus]]
+    sonnet: [[dimmer_hw_sonnet, dimmer_new_sonnet, cor_dimmer_sonnet]]
+    code:   [[code_dimmer, code_dimmer_new, cor_code_dimmer]]
     plans:  {opus: analog_dimmer_opus, sonnet: analog_dimmer_sonnet}
     feedback: {runs: [fb_dimmer, fb_dimmer_new]}
 
   thermostat:
     title: Thermostat
-    hand:   [[thermo_hw, thermo_new_hand]]
-    opus:   [[thermo_hw_opus_v2, thermo_new_opus]]
-    sonnet: [[thermo_hw_sonnet, thermo_new_sonnet]]
-    code:   [[code_thermo, code_thermo_new]]
+    hand:   [[thermo_hw, thermo_new_hand, cor_thermo_hand]]
+    opus:   [[thermo_hw_opus_v2, thermo_new_opus, cor_thermo_opus]]
+    sonnet: [[thermo_hw_sonnet, thermo_new_sonnet, cor_thermo_sonnet]]
+    code:   [[code_thermo, code_thermo_new, cor_code_thermo]]
     plans:  {opus: thermostat_opus, sonnet: thermostat_sonnet}
     feedback: {runs: [fb_thermo, fb_thermo_new]}

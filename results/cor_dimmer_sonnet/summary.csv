@@ -1,0 +1,6 @@
+assignment,submission,ground_truth_faulty,fault,pass,fail,borderline,error,flagged,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+analog_dimmer_sonnet,submission_05,false,,4,0,0,0,false,,,,,18.2
+analog_dimmer_sonnet,submission_06,false,,4,0,0,0,false,,,,,18.2
+analog_dimmer_sonnet,submission_07,false,,4,0,0,0,false,,,,,18.1
+analog_dimmer_sonnet,submission_08,false,,4,0,0,0,false,,,,,18.0
+analog_dimmer_sonnet,submission_09,false,,4,0,0,0,false,,,,,18.1

@@ -12,3 +12,8 @@ answers_once:      { student_id: "000903317", digit_sum: 23, id_hex: "DC895" }
 wrong_baud:        { student_id: "000369852", digit_sum: 33, id_hex: "5A4BC" }
 hex_lowercase:     { student_id: "000745619", digit_sum: 32, id_hex: "B6093" }
 usb_serial:        { student_id: "000580274", digit_sum: 26, id_hex: "8DAB2" }
+submission_01:     { student_id: "000318462", digit_sum: 24, id_hex: "4DBFE" }
+submission_02:     { student_id: "000957130", digit_sum: 25, id_hex: "E9ACA" }
+submission_03:     { student_id: "000204689", digit_sum: 29, id_hex: "31F91" }
+submission_04:     { student_id: "000463951", digit_sum: 28, id_hex: "7144F" }
+submission_05:     { student_id: "000782046", digit_sum: 27, id_hex: "BEEDE" }

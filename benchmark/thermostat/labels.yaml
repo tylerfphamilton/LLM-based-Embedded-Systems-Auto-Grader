@@ -12,3 +12,8 @@ wrong_text:         { faulty: true, fault: wrong_text }
 submission_01:      { faulty: true, fault: confirm_count_too_slow }
 submission_02:      { faulty: true, fault: assumes_3v6_full_scale }
 submission_03:      { faulty: true, fault: sends_nul_byte }
+submission_04:      { faulty: false }
+submission_05:      { faulty: false }
+submission_06:      { faulty: false }
+submission_07:      { faulty: false }
+submission_08:      { faulty: false }

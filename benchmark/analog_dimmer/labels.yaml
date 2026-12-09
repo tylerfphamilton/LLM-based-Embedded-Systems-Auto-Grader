@@ -12,3 +12,8 @@ submission_01:      { faulty: true, fault: slew_limited_fade }
 submission_02:      { faulty: true, fault: internal_2v4_reference }
 submission_03:      { faulty: true, fault: boot_offset_calibration }
 submission_04:      { faulty: true, fault: pullup_on_adc_input }
+submission_05:      { faulty: false }
+submission_06:      { faulty: false }
+submission_07:      { faulty: false }
+submission_08:      { faulty: false }
+submission_09:      { faulty: false }

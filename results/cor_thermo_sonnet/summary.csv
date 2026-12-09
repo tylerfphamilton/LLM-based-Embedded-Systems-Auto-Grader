@@ -1,0 +1,6 @@
+assignment,submission,ground_truth_faulty,fault,pass,fail,borderline,error,flagged,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+thermostat_sonnet,submission_04,false,,23,0,0,0,false,,,,,20.0
+thermostat_sonnet,submission_05,false,,23,0,0,0,false,,,,,20.2
+thermostat_sonnet,submission_06,false,,23,0,0,0,false,,,,,20.0
+thermostat_sonnet,submission_07,false,,23,0,0,0,false,,,,,20.1
+thermostat_sonnet,submission_08,false,,23,0,0,0,false,,,,,20.1

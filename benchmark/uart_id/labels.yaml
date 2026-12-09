@@ -9,3 +9,8 @@ answers_once:       { faulty: true, fault: answers_once }
 wrong_baud:         { faulty: true, fault: wrong_baud }
 hex_lowercase:      { faulty: true, fault: hex_lowercase }
 usb_serial:         { faulty: true, fault: usb_serial }
+submission_01:      { faulty: false }
+submission_02:      { faulty: false }
+submission_03:      { faulty: false }
+submission_04:      { faulty: false }
+submission_05:      { faulty: false }

@@ -1,0 +1,17 @@
+# Code-only grade: submission_03
+
+> Baseline: claude-sonnet-5 read the code only (no hardware, no measurement).
+
+| Requirement | Verdict | Reason |
+|---|---|---|
+| The sketch configures Serial1 (pins D0/D1) for communication at 9600 baud, 8N1, instead of using the USB Serial port. | PASS | Serial1.begin(9600) is called in setup() with no mode argument, which defaults to 8N1, and all I/O uses Serial1 (D0/D1), not the USB Serial port. (submission\_03.ino:40) |
+| On receiving the command ID?, the board replies with the student's own 9-digit university ID, keeping any leading zeros. | PASS | On ID? the code does snprintf(buf, sizeof(buf), "%09lu", STUDENT\_ID) which zero-pads the numeric ID to 9 digits before printing, preserving leading zeros; STUDENT\_ID=204689 is consistent with the given digit\_sum=29 and id\_hex=31F91. (submission\_03.ino:27-29) |
+| On receiving the command SUM?, the board replies with the sum of the digits of the student's ID. | PASS | digitSum(STUDENT\_ID) sums decimal digits via %10/10, and 2+0+4+6+8+9=29 matches the provided digit\_sum value. (submission\_03.ino:16-23,31) |
+| On receiving the command HEX?, the board replies with the student's ID converted to upper-case hexadecimal, with no leading zeros. | PASS | Serial1.println(STUDENT\_ID, HEX) prints the number in upper-case hexadecimal with no leading zeros; 204689 = 0x31F91 matches the given id\_hex. (submission\_03.ino:33) |
+| On receiving any line that is not ID?, SUM?, or HEX?, the board replies with ERR. | PASS | The final else branch in execute() replies ERR for any command not matching ID?, SUM?, or HEX?. (submission\_03.ino:34-36) |
+| The board accepts command lines terminated by either \\n or \\r\\n, treating the \\r as part of the line ending rather than part of the command. | PASS | The reader treats both '\\r' and '\\n' as line terminators, executing the buffered command on the first one seen and ignoring the second if len is then 0, correctly supporting \\n and \\r\\n. (submission\_03.ino:46-51) |
+| The board ignores empty lines (lines containing only a line ending) and does not send any reply for them. | PASS | When a line-ending character arrives with len == 0, the if (len \> 0) guard skips execute(), so empty lines produce no reply. (submission\_03.ino:46-51) |
+| The board replies to each valid command within 100 ms of receiving the line ending. | PASS | execute() runs synchronously inside the same loop() iteration that detects the line ending, with no delays, so replies are sent essentially immediately, well under 100 ms. (submission\_03.ino:43-55) |
+| The board keeps answering correctly to repeated commands for as long as it stays powered, not only the first time. | PASS | loop() runs indefinitely and resets len=0 after each command, so the same read/execute logic keeps working for arbitrarily many subsequent commands. (submission\_03.ino:43-55) |
+| Every reply sent by the board ends with \\r\\n or \\n. | PASS | All replies use Serial1.println(), which appends \\r\\n after the content, satisfying the terminator requirement. (submission\_03.ino:29,31,33,35) |
+| The board prints nothing on Serial1 other than the defined replies, with no start-up message or debug output. | PASS | setup() only calls Serial1.begin and loop()/execute() only ever call Serial1.println for ID/SUM/HEX/ERR replies; there is no startup banner or debug print. (submission\_03.ino:39-41) |

@@ -16,3 +16,8 @@ submission_06:      { faulty: true, fault: repeats_while_held }
 submission_07:      { faulty: true, fault: release_bounce_toggles }
 submission_08:      { faulty: true, fault: no_pullup }
 submission_09:      { faulty: true, fault: serial_spam }
+submission_10:      { faulty: false }
+submission_11:      { faulty: false }
+submission_12:      { faulty: false }
+submission_13:      { faulty: false }
+submission_14:      { faulty: false }

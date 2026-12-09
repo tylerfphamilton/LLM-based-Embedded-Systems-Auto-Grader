@@ -1,0 +1,898 @@
+{
+  "report_version": "0.1",
+  "assignment": "button_toggle_sonnet_c",
+  "plan_description": "Checks LED off after reset, one toggle per bouncy press, quick reaction, ON/OFF lines on Serial1 at 9600 baud, no toggle on release, and the internal pull-up.",
+  "plan_schema_version": "0.1",
+  "submission": "submission_13",
+  "started_at": "2026-12-09T01:11:12.926257+00:00",
+  "finished_at": "2026-12-09T01:11:34.005201+00:00",
+  "rig": {
+    "transport": "serial:COM5",
+    "flasher": "arduino-cli",
+    "profile": "nucleo-l476rg-draft"
+  },
+  "flash": {
+    "ok": true,
+    "stage": "done",
+    "student_fault": false,
+    "log": "Sketch uses 86648 bytes (8%) of program storage space. Maximum is 983040 bytes.\nGlobal variables use 44560 bytes (16%) of dynamic memory, leaving 217584 bytes for local variables. Maximum is 262144 bytes.\nDevice       : nRF52840-QIAA\nVersion      : Arduino Bootloader (SAM-BA extended) 2.0 [Arduino:IKXYZ]\nAddress      : 0x0\nPages        : 256\nPage Size    : 4096 bytes\nTotal Size   : 1024KB\nPlanes       : 1\nLock Regions : 0\nLocked       : none\nSecurity     : false\nErase flash\n\nDone in 0.000 seconds\nWrite 86656 bytes to flash (22 pages)\n\n[                              ] 0% (0/22 pages)\n[=                             ] 4% (1/22 pages)\n[==                            ] 9% (2/22 pages)\n[====                          ] 13% (3/22 pages)\n[=====                         ] 18% (4/22 pages)\n[======                        ] 22% (5/22 pages)\n[========                      ] 27% (6/22 pages)\n[=========                     ] 31% (7/22 pages)\n[==========                    ] 36% (8/22 pages)\n[============                  ] 40% (9/22 pages)\n[=============                 ] 45% (10/22 pages)\n[===============               ] 50% (11/22 pages)\n[================              ] 54% (12/22 pages)\n[=================             ] 59% (13/22 pages)\n[===================           ] 63% (14/22 pages)\n[====================          ] 68% (15/22 pages)\n[=====================         ] 72% (16/22 pages)\n[=======================       ] 77% (17/22 pages)\n[========================      ] 81% (18/22 pages)\n[=========================     ] 86% (19/22 pages)\n[===========================   ] 90% (20/22 pages)\n[============================  ] 95% (21/22 pages)\n[==============================] 100% (22/22 pages)\nDone in 3.551 seconds\nNew upload port: COM3 (serial)\n"
+  },
+  "params": {},
+  "assumptions": [
+    "The handout gives no number for 'quickly', so I use at most 50 ms from the first press edge to the LED change (this includes about 7 ms of contact bounce).",
+    "Line ending is not specified, so I accept either LF or CRLF after ON/OFF.",
+    "Each bounce is 7 edges at 1 ms intervals (7 ms), as the rig guidance recommends.",
+    "Quiet windows of 50 ms (after reset and for the pull-up check) and 500 ms (after a press) are my own choice."
+  ],
+  "rig_faults": [],
+  "rig_warnings": [],
+  "plan_warnings": [],
+  "checks": [
+    {
+      "id": "led_off_reset.final_level",
+      "step_id": "led_off_reset",
+      "requirement": "The LED is off after reset and does not blink.",
+      "primitive": "logic_trace",
+      "field": "final_level",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "led_off_reset.edge_count",
+      "step_id": "led_off_reset",
+      "requirement": "The LED is off after reset and does not blink.",
+      "primitive": "logic_trace",
+      "field": "edge_count",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press1_led.delay_ms",
+      "step_id": "press1_led",
+      "requirement": "The first bouncy press turns the LED on quickly, with exactly one LED change.",
+      "primitive": "edge_delay",
+      "field": "delay_ms",
+      "op": "not_null",
+      "expected": null,
+      "expected_text": "any value (not null)",
+      "tolerance": null,
+      "measured": 0.029,
+      "verdict": "PASS",
+      "reason": "measured 0.029 ms",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press1_led.delay_ms#2",
+      "step_id": "press1_led",
+      "requirement": "The first bouncy press turns the LED on quickly, with exactly one LED change.",
+      "primitive": "edge_delay",
+      "field": "delay_ms",
+      "op": "le",
+      "expected": 50,
+      "expected_text": "≤ 50 ms",
+      "tolerance": null,
+      "measured": 0.029,
+      "verdict": "PASS",
+      "reason": "measured 0.029 ms; expected ≤ 50 ms",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press1_led.to_edge_count",
+      "step_id": "press1_led",
+      "requirement": "The first bouncy press turns the LED on quickly, with exactly one LED change.",
+      "primitive": "edge_delay",
+      "field": "to_edge_count",
+      "op": "eq",
+      "expected": 1,
+      "expected_text": "= 1",
+      "tolerance": null,
+      "measured": 1,
+      "verdict": "PASS",
+      "reason": "measured 1; expected = 1",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press1_uart.text",
+      "step_id": "press1_uart",
+      "requirement": "The first press prints exactly one line ON on Serial1.",
+      "primitive": "uart_read",
+      "field": "text",
+      "op": "matches",
+      "expected": "^ON\\r?\\n$",
+      "expected_text": "matches /^ON\\r?\\n$/",
+      "tolerance": null,
+      "measured": "ON\r\n",
+      "verdict": "PASS",
+      "reason": "received \"ON\\r\\n\"; expected matches /^ON\\r?\\n$/",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press1_uart.framing_errors",
+      "step_id": "press1_uart",
+      "requirement": "The first press prints exactly one line ON on Serial1.",
+      "primitive": "uart_read",
+      "field": "framing_errors",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "release1_led.edge_count",
+      "step_id": "release1_led",
+      "requirement": "Releasing the button (with bounce) does not change the LED, which stays on.",
+      "primitive": "logic_trace",
+      "field": "edge_count",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "release1_led.final_level",
+      "step_id": "release1_led",
+      "requirement": "Releasing the button (with bounce) does not change the LED, which stays on.",
+      "primitive": "logic_trace",
+      "field": "final_level",
+      "op": "eq",
+      "expected": 1,
+      "expected_text": "= 1",
+      "tolerance": null,
+      "measured": 1,
+      "verdict": "PASS",
+      "reason": "measured 1; expected = 1",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "release1_uart.byte_count",
+      "step_id": "release1_uart",
+      "requirement": "Releasing the button prints nothing.",
+      "primitive": "uart_read",
+      "field": "byte_count",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press2_led.delay_ms",
+      "step_id": "press2_led",
+      "requirement": "The second bouncy press turns the LED off quickly, with exactly one LED change.",
+      "primitive": "edge_delay",
+      "field": "delay_ms",
+      "op": "not_null",
+      "expected": null,
+      "expected_text": "any value (not null)",
+      "tolerance": null,
+      "measured": 0.03,
+      "verdict": "PASS",
+      "reason": "measured 0.03 ms",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press2_led.delay_ms#2",
+      "step_id": "press2_led",
+      "requirement": "The second bouncy press turns the LED off quickly, with exactly one LED change.",
+      "primitive": "edge_delay",
+      "field": "delay_ms",
+      "op": "le",
+      "expected": 50,
+      "expected_text": "≤ 50 ms",
+      "tolerance": null,
+      "measured": 0.03,
+      "verdict": "PASS",
+      "reason": "measured 0.03 ms; expected ≤ 50 ms",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press2_led.to_edge_count",
+      "step_id": "press2_led",
+      "requirement": "The second bouncy press turns the LED off quickly, with exactly one LED change.",
+      "primitive": "edge_delay",
+      "field": "to_edge_count",
+      "op": "eq",
+      "expected": 1,
+      "expected_text": "= 1",
+      "tolerance": null,
+      "measured": 1,
+      "verdict": "PASS",
+      "reason": "measured 1; expected = 1",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press2_uart.text",
+      "step_id": "press2_uart",
+      "requirement": "The second press prints exactly one line OFF on Serial1.",
+      "primitive": "uart_read",
+      "field": "text",
+      "op": "matches",
+      "expected": "^OFF\\r?\\n$",
+      "expected_text": "matches /^OFF\\r?\\n$/",
+      "tolerance": null,
+      "measured": "OFF\r\n",
+      "verdict": "PASS",
+      "reason": "received \"OFF\\r\\n\"; expected matches /^OFF\\r?\\n$/",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press2_uart.framing_errors",
+      "step_id": "press2_uart",
+      "requirement": "The second press prints exactly one line OFF on Serial1.",
+      "primitive": "uart_read",
+      "field": "framing_errors",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "release2_led.edge_count",
+      "step_id": "release2_led",
+      "requirement": "Releasing the button (with bounce) does not change the LED, which stays off.",
+      "primitive": "logic_trace",
+      "field": "edge_count",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "release2_led.final_level",
+      "step_id": "release2_led",
+      "requirement": "Releasing the button (with bounce) does not change the LED, which stays off.",
+      "primitive": "logic_trace",
+      "field": "final_level",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "release2_uart.byte_count",
+      "step_id": "release2_uart",
+      "requirement": "Releasing the button prints nothing.",
+      "primitive": "uart_read",
+      "field": "byte_count",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press3_led.delay_ms",
+      "step_id": "press3_led",
+      "requirement": "The third bouncy press turns the LED on again, with exactly one LED change.",
+      "primitive": "edge_delay",
+      "field": "delay_ms",
+      "op": "not_null",
+      "expected": null,
+      "expected_text": "any value (not null)",
+      "tolerance": null,
+      "measured": 0.034,
+      "verdict": "PASS",
+      "reason": "measured 0.034 ms",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press3_led.delay_ms#2",
+      "step_id": "press3_led",
+      "requirement": "The third bouncy press turns the LED on again, with exactly one LED change.",
+      "primitive": "edge_delay",
+      "field": "delay_ms",
+      "op": "le",
+      "expected": 50,
+      "expected_text": "≤ 50 ms",
+      "tolerance": null,
+      "measured": 0.034,
+      "verdict": "PASS",
+      "reason": "measured 0.034 ms; expected ≤ 50 ms",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press3_led.to_edge_count",
+      "step_id": "press3_led",
+      "requirement": "The third bouncy press turns the LED on again, with exactly one LED change.",
+      "primitive": "edge_delay",
+      "field": "to_edge_count",
+      "op": "eq",
+      "expected": 1,
+      "expected_text": "= 1",
+      "tolerance": null,
+      "measured": 1,
+      "verdict": "PASS",
+      "reason": "measured 1; expected = 1",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "press3_uart.text",
+      "step_id": "press3_uart",
+      "requirement": "The third press prints exactly one line ON on Serial1.",
+      "primitive": "uart_read",
+      "field": "text",
+      "op": "matches",
+      "expected": "^ON\\r?\\n$",
+      "expected_text": "matches /^ON\\r?\\n$/",
+      "tolerance": null,
+      "measured": "ON\r\n",
+      "verdict": "PASS",
+      "reason": "received \"ON\\r\\n\"; expected matches /^ON\\r?\\n$/",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "pullup.final_level",
+      "step_id": "pullup",
+      "requirement": "The button pin uses the internal pull-up, so it reads high when released.",
+      "primitive": "logic_trace",
+      "field": "final_level",
+      "op": "eq",
+      "expected": 1,
+      "expected_text": "= 1",
+      "tolerance": null,
+      "measured": 1,
+      "verdict": "PASS",
+      "reason": "measured 1; expected = 1",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.1",
+      "step_id": null,
+      "requirement": "Implement debouncing in software, without blocking delay() calls",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Code structure is not directly observable electrically; only the debounced behaviour is graded.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.2",
+      "step_id": null,
+      "requirement": "Comment your code",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Comments cannot be observed electrically.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    }
+  ],
+  "command_log": [
+    {
+      "t_ms": 0.03,
+      "dir": "tx",
+      "line": "PING"
+    },
+    {
+      "t_ms": 5.255,
+      "dir": "rx",
+      "line": "OK fw=\"0.1\" protocol=\"0.2\" pinmap=\"a62650fe\""
+    },
+    {
+      "t_ms": 5.304,
+      "dir": "note",
+      "line": "handshake: {'fw': '0.1', 'protocol': '0.2', 'pinmap': 'a62650fe'}"
+    },
+    {
+      "t_ms": 16739.199,
+      "dir": "tx",
+      "line": "DRIVE D2 RELEASE"
+    },
+    {
+      "t_ms": 16741.751,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16741.791,
+      "dir": "tx",
+      "line": "DAC A0 200"
+    },
+    {
+      "t_ms": 16743.724,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16743.751,
+      "dir": "tx",
+      "line": "RESET"
+    },
+    {
+      "t_ms": 16755.738,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16755.781,
+      "dir": "tx",
+      "line": "WAIT 1000"
+    },
+    {
+      "t_ms": 17758.809,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 17758.909,
+      "dir": "tx",
+      "line": "TRACE D13 50"
+    },
+    {
+      "t_ms": 17814.737,
+      "dir": "rx",
+      "line": "OK edge_count=0 final_level=0 edges_ms=[]"
+    },
+    {
+      "t_ms": 17814.897,
+      "dir": "tx",
+      "line": "ARM DELAY D2 FALLING D13 ANY 500"
+    },
+    {
+      "t_ms": 17819.674,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 17819.732,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 500"
+    },
+    {
+      "t_ms": 17823.699,
+      "dir": "rx",
+      "line": "OK slot=1"
+    },
+    {
+      "t_ms": 17823.764,
+      "dir": "tx",
+      "line": "DRIVE D2 BOUNCE 7 1000 LOW"
+    },
+    {
+      "t_ms": 17832.732,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 17832.769,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 18329.841,
+      "dir": "rx",
+      "line": "OK delay_ms=0.029 to_edge_count=1"
+    },
+    {
+      "t_ms": 18329.922,
+      "dir": "tx",
+      "line": "COLLECT 1"
+    },
+    {
+      "t_ms": 18335.76,
+      "dir": "rx",
+      "line": "OK text=\"ON%0D%0A\" byte_count=4 framing_errors=0"
+    },
+    {
+      "t_ms": 18335.996,
+      "dir": "tx",
+      "line": "WAIT 200"
+    },
+    {
+      "t_ms": 18537.896,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18537.97,
+      "dir": "tx",
+      "line": "ARM TRACE D13 300"
+    },
+    {
+      "t_ms": 18541.778,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 18541.814,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 300"
+    },
+    {
+      "t_ms": 18545.815,
+      "dir": "rx",
+      "line": "OK slot=1"
+    },
+    {
+      "t_ms": 18545.857,
+      "dir": "tx",
+      "line": "DRIVE D2 BOUNCE 7 1000 HIGH"
+    },
+    {
+      "t_ms": 18555.791,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18555.833,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 18843.772,
+      "dir": "rx",
+      "line": "OK edge_count=0 final_level=1 edges_ms=[]"
+    },
+    {
+      "t_ms": 18843.876,
+      "dir": "tx",
+      "line": "COLLECT 1"
+    },
+    {
+      "t_ms": 18848.741,
+      "dir": "rx",
+      "line": "OK text=\"\" byte_count=0 framing_errors=0"
+    },
+    {
+      "t_ms": 18848.867,
+      "dir": "tx",
+      "line": "DRIVE D2 RELEASE"
+    },
+    {
+      "t_ms": 18851.734,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18851.764,
+      "dir": "tx",
+      "line": "WAIT 200"
+    },
+    {
+      "t_ms": 19054.132,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 19054.213,
+      "dir": "tx",
+      "line": "ARM DELAY D2 FALLING D13 ANY 500"
+    },
+    {
+      "t_ms": 19059.172,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 19059.256,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 500"
+    },
+    {
+      "t_ms": 19062.769,
+      "dir": "rx",
+      "line": "OK slot=1"
+    },
+    {
+      "t_ms": 19062.83,
+      "dir": "tx",
+      "line": "DRIVE D2 BOUNCE 7 1000 LOW"
+    },
+    {
+      "t_ms": 19072.686,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 19072.716,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 19569.164,
+      "dir": "rx",
+      "line": "OK delay_ms=0.03 to_edge_count=1"
+    },
+    {
+      "t_ms": 19569.248,
+      "dir": "tx",
+      "line": "COLLECT 1"
+    },
+    {
+      "t_ms": 19575.737,
+      "dir": "rx",
+      "line": "OK text=\"OFF%0D%0A\" byte_count=5 framing_errors=0"
+    },
+    {
+      "t_ms": 19576.014,
+      "dir": "tx",
+      "line": "WAIT 200"
+    },
+    {
+      "t_ms": 19777.934,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 19778.048,
+      "dir": "tx",
+      "line": "ARM TRACE D13 300"
+    },
+    {
+      "t_ms": 19781.763,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 19781.802,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 300"
+    },
+    {
+      "t_ms": 19785.759,
+      "dir": "rx",
+      "line": "OK slot=1"
+    },
+    {
+      "t_ms": 19785.802,
+      "dir": "tx",
+      "line": "DRIVE D2 BOUNCE 7 1000 HIGH"
+    },
+    {
+      "t_ms": 19795.706,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 19795.74,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 20084.821,
+      "dir": "rx",
+      "line": "OK edge_count=0 final_level=0 edges_ms=[]"
+    },
+    {
+      "t_ms": 20084.958,
+      "dir": "tx",
+      "line": "COLLECT 1"
+    },
+    {
+      "t_ms": 20090.159,
+      "dir": "rx",
+      "line": "OK text=\"\" byte_count=0 framing_errors=0"
+    },
+    {
+      "t_ms": 20090.38,
+      "dir": "tx",
+      "line": "DRIVE D2 RELEASE"
+    },
+    {
+      "t_ms": 20093.145,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 20093.209,
+      "dir": "tx",
+      "line": "WAIT 200"
+    },
+    {
+      "t_ms": 20296.278,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 20296.408,
+      "dir": "tx",
+      "line": "ARM DELAY D2 FALLING D13 ANY 500"
+    },
+    {
+      "t_ms": 20300.871,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 20300.988,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 500"
+    },
+    {
+      "t_ms": 20305.108,
+      "dir": "rx",
+      "line": "OK slot=1"
+    },
+    {
+      "t_ms": 20305.184,
+      "dir": "tx",
+      "line": "DRIVE D2 BOUNCE 7 1000 LOW"
+    },
+    {
+      "t_ms": 20315.01,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 20315.073,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 20811.822,
+      "dir": "rx",
+      "line": "OK delay_ms=0.034 to_edge_count=1"
+    },
+    {
+      "t_ms": 20811.899,
+      "dir": "tx",
+      "line": "COLLECT 1"
+    },
+    {
+      "t_ms": 20817.882,
+      "dir": "rx",
+      "line": "OK text=\"ON%0D%0A\" byte_count=4 framing_errors=0"
+    },
+    {
+      "t_ms": 20818.136,
+      "dir": "tx",
+      "line": "WAIT 200"
+    },
+    {
+      "t_ms": 21020.182,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 21020.249,
+      "dir": "tx",
+      "line": "DRIVE D2 RELEASE"
+    },
+    {
+      "t_ms": 21023.226,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 21023.284,
+      "dir": "tx",
+      "line": "TRACE D2 50"
+    },
+    {
+      "t_ms": 21078.799,
+      "dir": "rx",
+      "line": "OK edge_count=0 final_level=1 edges_ms=[]"
+    }
+  ],
+  "summary": {
+    "total": 25,
+    "PASS": 23,
+    "FAIL": 0,
+    "BORDERLINE": 0,
+    "ERROR": 0,
+    "NOT_GRADED": 2
+  },
+  "llm": null
+}

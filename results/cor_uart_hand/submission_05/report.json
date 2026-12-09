@@ -1,0 +1,536 @@
+{
+  "report_version": "0.1",
+  "assignment": "uart_id",
+  "plan_description": "The sketch answers ID?, SUM? and HEX? on Serial1 at 9600 baud with values derived from the student's own ID, and ERR for anything else.",
+  "plan_schema_version": "0.1",
+  "submission": "submission_05",
+  "started_at": "2026-12-09T01:13:40.237540+00:00",
+  "finished_at": "2026-12-09T01:14:03.955206+00:00",
+  "rig": {
+    "transport": "serial:COM5",
+    "flasher": "arduino-cli",
+    "profile": "nucleo-l476rg-draft"
+  },
+  "flash": {
+    "ok": true,
+    "stage": "done",
+    "student_fault": false,
+    "log": "Sketch uses 85680 bytes (8%) of program storage space. Maximum is 983040 bytes.\nGlobal variables use 44600 bytes (17%) of dynamic memory, leaving 217544 bytes for local variables. Maximum is 262144 bytes.\nDevice       : nRF52840-QIAA\nVersion      : Arduino Bootloader (SAM-BA extended) 2.0 [Arduino:IKXYZ]\nAddress      : 0x0\nPages        : 256\nPage Size    : 4096 bytes\nTotal Size   : 1024KB\nPlanes       : 1\nLock Regions : 0\nLocked       : none\nSecurity     : false\nErase flash\n\nDone in 0.000 seconds\nWrite 85688 bytes to flash (21 pages)\n\n[                              ] 0% (0/21 pages)\n[=                             ] 4% (1/21 pages)\n[==                            ] 9% (2/21 pages)\n[====                          ] 14% (3/21 pages)\n[=====                         ] 19% (4/21 pages)\n[=======                       ] 23% (5/21 pages)\n[========                      ] 28% (6/21 pages)\n[==========                    ] 33% (7/21 pages)\n[===========                   ] 38% (8/21 pages)\n[============                  ] 42% (9/21 pages)\n[==============                ] 47% (10/21 pages)\n[===============               ] 52% (11/21 pages)\n[=================             ] 57% (12/21 pages)\n[==================            ] 61% (13/21 pages)\n[====================          ] 66% (14/21 pages)\n[=====================         ] 71% (15/21 pages)\n[======================        ] 76% (16/21 pages)\n[========================      ] 80% (17/21 pages)\n[=========================     ] 85% (18/21 pages)\n[===========================   ] 90% (19/21 pages)\n[============================  ] 95% (20/21 pages)\n[==============================] 100% (21/21 pages)\nDone in 3.467 seconds\nNew upload port: COM3 (serial)\n"
+  },
+  "params": {
+    "student_id": "000782046",
+    "digit_sum": "27",
+    "id_hex": "BEEDE"
+  },
+  "assumptions": [
+    "The plan first sends one empty line, unchecked, to flush anything the Nano's receiver picked up when the rig first drove its line; whatever the sketch does with it is ignored, and the next command is sent 200 ms later",
+    "\"Reply promptly\" is taken as: the whole reply line arrives within 300 ms of the measurement starting (sending a command takes about 5 ms at 9600 baud); a reply that arrives later lands in the next check",
+    "Each reply is exactly one line: the value, then \\n or \\r\\n, with nothing before or after it",
+    "No boot message is checked: the rig can only start reading after the reset and boot wait, so anything printed during boot is lost"
+  ],
+  "rig_faults": [],
+  "rig_warnings": [],
+  "plan_warnings": [],
+  "checks": [
+    {
+      "id": "id_lf.text",
+      "step_id": "id_lf",
+      "requirement": "ID? (ended by \\n) replies with your ID on one line",
+      "primitive": "uart_read",
+      "field": "text",
+      "op": "matches",
+      "expected": "^000782046\\r?\\n$",
+      "expected_text": "matches /^000782046\\r?\\n$/",
+      "tolerance": null,
+      "measured": "000782046\r\n",
+      "verdict": "PASS",
+      "reason": "received \"000782046\\r\\n\"; expected matches /^000782046\\r?\\n$/",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "id_lf.framing_errors",
+      "step_id": "id_lf",
+      "requirement": "ID? (ended by \\n) replies with your ID on one line",
+      "primitive": "uart_read",
+      "field": "framing_errors",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "sum.text",
+      "step_id": "sum",
+      "requirement": "SUM? replies with the sum of your ID's digits",
+      "primitive": "uart_read",
+      "field": "text",
+      "op": "matches",
+      "expected": "^27\\r?\\n$",
+      "expected_text": "matches /^27\\r?\\n$/",
+      "tolerance": null,
+      "measured": "27\r\n",
+      "verdict": "PASS",
+      "reason": "received \"27\\r\\n\"; expected matches /^27\\r?\\n$/",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "sum.framing_errors",
+      "step_id": "sum",
+      "requirement": "SUM? replies with the sum of your ID's digits",
+      "primitive": "uart_read",
+      "field": "framing_errors",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "hex.text",
+      "step_id": "hex",
+      "requirement": "HEX? replies with your ID in upper-case hex, without leading zeros",
+      "primitive": "uart_read",
+      "field": "text",
+      "op": "matches",
+      "expected": "^BEEDE\\r?\\n$",
+      "expected_text": "matches /^BEEDE\\r?\\n$/",
+      "tolerance": null,
+      "measured": "BEEDE\r\n",
+      "verdict": "PASS",
+      "reason": "received \"BEEDE\\r\\n\"; expected matches /^BEEDE\\r?\\n$/",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "hex.framing_errors",
+      "step_id": "hex",
+      "requirement": "HEX? replies with your ID in upper-case hex, without leading zeros",
+      "primitive": "uart_read",
+      "field": "framing_errors",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "id_crlf.text",
+      "step_id": "id_crlf",
+      "requirement": "ID? ended by \\r\\n is accepted too",
+      "primitive": "uart_read",
+      "field": "text",
+      "op": "matches",
+      "expected": "^000782046\\r?\\n$",
+      "expected_text": "matches /^000782046\\r?\\n$/",
+      "tolerance": null,
+      "measured": "000782046\r\n",
+      "verdict": "PASS",
+      "reason": "received \"000782046\\r\\n\"; expected matches /^000782046\\r?\\n$/",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "id_crlf.framing_errors",
+      "step_id": "id_crlf",
+      "requirement": "ID? ended by \\r\\n is accepted too",
+      "primitive": "uart_read",
+      "field": "framing_errors",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "unknown.text",
+      "step_id": "unknown",
+      "requirement": "An unknown command replies ERR",
+      "primitive": "uart_read",
+      "field": "text",
+      "op": "matches",
+      "expected": "^ERR\\r?\\n$",
+      "expected_text": "matches /^ERR\\r?\\n$/",
+      "tolerance": null,
+      "measured": "ERR\r\n",
+      "verdict": "PASS",
+      "reason": "received \"ERR\\r\\n\"; expected matches /^ERR\\r?\\n$/",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "unknown.framing_errors",
+      "step_id": "unknown",
+      "requirement": "An unknown command replies ERR",
+      "primitive": "uart_read",
+      "field": "framing_errors",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "id_again.text",
+      "step_id": "id_again",
+      "requirement": "The sketch keeps answering: a final ID? still replies with your ID",
+      "primitive": "uart_read",
+      "field": "text",
+      "op": "matches",
+      "expected": "^000782046\\r?\\n$",
+      "expected_text": "matches /^000782046\\r?\\n$/",
+      "tolerance": null,
+      "measured": "000782046\r\n",
+      "verdict": "PASS",
+      "reason": "received \"000782046\\r\\n\"; expected matches /^000782046\\r?\\n$/",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "id_again.framing_errors",
+      "step_id": "id_again",
+      "requirement": "The sketch keeps answering: a final ID? still replies with your ID",
+      "primitive": "uart_read",
+      "field": "framing_errors",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.1",
+      "step_id": null,
+      "requirement": "Code is commented and readable",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Not observable electrically",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    }
+  ],
+  "command_log": [
+    {
+      "t_ms": 0.029,
+      "dir": "tx",
+      "line": "PING"
+    },
+    {
+      "t_ms": 4.774,
+      "dir": "rx",
+      "line": "OK fw=\"0.1\" protocol=\"0.2\" pinmap=\"a62650fe\""
+    },
+    {
+      "t_ms": 4.825,
+      "dir": "note",
+      "line": "handshake: {'fw': '0.1', 'protocol': '0.2', 'pinmap': 'a62650fe'}"
+    },
+    {
+      "t_ms": 20643.961,
+      "dir": "tx",
+      "line": "DRIVE D2 RELEASE"
+    },
+    {
+      "t_ms": 20646.317,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 20646.353,
+      "dir": "tx",
+      "line": "DAC A0 200"
+    },
+    {
+      "t_ms": 20648.289,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 20648.303,
+      "dir": "tx",
+      "line": "RESET"
+    },
+    {
+      "t_ms": 20660.322,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 20660.372,
+      "dir": "tx",
+      "line": "WAIT 1000"
+    },
+    {
+      "t_ms": 21663.288,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 21663.354,
+      "dir": "tx",
+      "line": "UART 9600 SEND 0A"
+    },
+    {
+      "t_ms": 21667.374,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 21667.424,
+      "dir": "tx",
+      "line": "WAIT 200"
+    },
+    {
+      "t_ms": 21869.735,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 21869.807,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 300"
+    },
+    {
+      "t_ms": 21873.867,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 21873.944,
+      "dir": "tx",
+      "line": "UART 9600 SEND 49443F0A"
+    },
+    {
+      "t_ms": 21881.468,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 21881.527,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 22177.433,
+      "dir": "rx",
+      "line": "OK text=\"000782046%0D%0A\" byte_count=11 framing_errors=0"
+    },
+    {
+      "t_ms": 22177.64,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 300"
+    },
+    {
+      "t_ms": 22181.361,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 22181.407,
+      "dir": "tx",
+      "line": "UART 9600 SEND 53554D3F0A"
+    },
+    {
+      "t_ms": 22190.325,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 22190.365,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 22485.316,
+      "dir": "rx",
+      "line": "OK text=\"27%0D%0A\" byte_count=4 framing_errors=0"
+    },
+    {
+      "t_ms": 22485.499,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 300"
+    },
+    {
+      "t_ms": 22489.366,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 22489.418,
+      "dir": "tx",
+      "line": "UART 9600 SEND 4845583F0A"
+    },
+    {
+      "t_ms": 22498.308,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 22498.352,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 22793.342,
+      "dir": "rx",
+      "line": "OK text=\"BEEDE%0D%0A\" byte_count=7 framing_errors=0"
+    },
+    {
+      "t_ms": 22793.515,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 300"
+    },
+    {
+      "t_ms": 22797.381,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 22797.42,
+      "dir": "tx",
+      "line": "UART 9600 SEND 49443F0D0A"
+    },
+    {
+      "t_ms": 22806.321,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 22806.356,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 23101.36,
+      "dir": "rx",
+      "line": "OK text=\"000782046%0D%0A\" byte_count=11 framing_errors=0"
+    },
+    {
+      "t_ms": 23101.539,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 300"
+    },
+    {
+      "t_ms": 23105.389,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 23105.436,
+      "dir": "tx",
+      "line": "UART 9600 SEND 464F4F3F0A"
+    },
+    {
+      "t_ms": 23114.325,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 23114.375,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 23409.349,
+      "dir": "rx",
+      "line": "OK text=\"ERR%0D%0A\" byte_count=5 framing_errors=0"
+    },
+    {
+      "t_ms": 23409.537,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 300"
+    },
+    {
+      "t_ms": 23413.415,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 23413.463,
+      "dir": "tx",
+      "line": "UART 9600 SEND 49443F0A"
+    },
+    {
+      "t_ms": 23420.4,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 23420.426,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 23717.44,
+      "dir": "rx",
+      "line": "OK text=\"000782046%0D%0A\" byte_count=11 framing_errors=0"
+    }
+  ],
+  "summary": {
+    "total": 13,
+    "PASS": 12,
+    "FAIL": 0,
+    "BORDERLINE": 0,
+    "ERROR": 0,
+    "NOT_GRADED": 1
+  },
+  "llm": null
+}

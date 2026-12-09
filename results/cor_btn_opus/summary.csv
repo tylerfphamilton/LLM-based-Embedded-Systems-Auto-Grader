@@ -1,0 +1,6 @@
+assignment,submission,ground_truth_faulty,fault,pass,fail,borderline,error,flagged,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+button_toggle_opus_c,submission_10,false,,20,0,0,0,false,,,,,20.2
+button_toggle_opus_c,submission_11,false,,20,0,0,0,false,,,,,20.3
+button_toggle_opus_c,submission_12,false,,20,0,0,0,false,,,,,20.3
+button_toggle_opus_c,submission_13,false,,20,0,0,0,false,,,,,20.3
+button_toggle_opus_c,submission_14,false,,20,0,0,0,false,,,,,19.9

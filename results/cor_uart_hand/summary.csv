@@ -1,0 +1,6 @@
+assignment,submission,ground_truth_faulty,fault,pass,fail,borderline,error,flagged,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+uart_id,submission_01,false,,12,0,0,0,false,,,,,22.9
+uart_id,submission_02,false,,12,0,0,0,false,,,,,23.1
+uart_id,submission_03,false,,12,0,0,0,false,,,,,22.9
+uart_id,submission_04,false,,12,0,0,0,false,,,,,23.6
+uart_id,submission_05,false,,12,0,0,0,false,,,,,23.7

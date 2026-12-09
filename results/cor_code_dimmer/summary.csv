@@ -1,0 +1,6 @@
+submission,ground_truth_faulty,fault,pass,fail,unsure,flagged,error,llm_error,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+submission_05,false,,5,0,0,false,0,,2537,784,7.141,0.012914,10.1
+submission_06,false,,5,0,0,false,0,,2645,753,7.131,0.012820,7.1
+submission_07,false,,5,0,0,false,0,,2794,1440,14.396,0.019988,14.4
+submission_08,false,,5,0,0,false,0,,2664,598,5.445,0.011308,5.4
+submission_09,false,,5,0,0,false,0,,2748,1369,12.835,0.019186,12.8
