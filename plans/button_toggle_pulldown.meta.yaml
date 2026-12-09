@@ -1,0 +1,12 @@
+source: llm
+handout: handouts/button_toggle_pulldown.md
+handout_sha256: a5c86bfb6c69729c660cd7417e32ebf5f406805542910a4970f4b11dc1509a7d
+model: claude-opus-5-5
+prompt_version: 0bcfb8c7
+attempts: 1
+notes: []
+tokens:
+  input: 13098
+  output: 3561
+generated_at: '2026-12-09T05:14:10.785276+00:00'
+log: plans/logs/button_toggle_pulldown.log.json

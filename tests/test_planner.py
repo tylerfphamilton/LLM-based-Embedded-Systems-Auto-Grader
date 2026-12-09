@@ -10,9 +10,10 @@ import yaml
 from typer.testing import CliRunner
 
 from grader import cli
-from grader.llm import FakeLLMClient, LLMConfig
+from grader.llm import FakeLLMClient, LLMConfig, load_prompt
 from grader.plan import load_plan
 from grader.planner import (
+    PLAN_PROMPT,
     PLAN_TOOL,
     file_sha256,
     first_request,
@@ -262,3 +263,18 @@ def test_make_plan_uses_the_plan_model() -> None:
     cfg = LLMConfig(model="feedback-model", plan_model="plan-model")
     req = first_request("pwm_1khz", "handout", "pins: {}", cfg)
     assert req.model == "plan-model"
+
+
+def test_plan_prompt_button_rules_cover_both_polarities():
+    """The button rules are written for any pull resistor, not only INPUT_PULLUP (D73)."""
+    text, _ = load_prompt(PLAN_PROMPT)
+    for phrase in (
+        "INPUT_PULLUP",
+        "INPUT_PULLDOWN",
+        "active level",
+        "idle level",
+        "1 for a pull-up",
+        "0 for a pull-down",
+    ):
+        assert phrase in text
+    assert "never `high`" not in text  # the old active-low-only wording

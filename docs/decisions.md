@@ -830,3 +830,15 @@ replies across `thermo_hw` and `thermo_hw_opus`); one verdict changed.
   changed: the check is a tripwire for the bug, not a correction.
 * The real fix is in the firmware: an armed measurement must stop at the end of its own
   window or timeout however late `COLLECT` comes (docs/protocol.md already says so).
+
+**D73. Button rules in the plan prompt are written for either pull resistor.** The D62
+rules said "never `high`", "a press ends `low`" and "expect `final_level` 1", which only
+fit an active-low button with `INPUT_PULLUP`. Followed literally on an active-high button
+(wired to 3.3 V, `INPUT_PULLDOWN`), the pull check would expect 1 and fail every correct
+sketch. The prompt now defines a button's *active level* (pressed) and *idle level*, and
+states the same rules in those terms: "not pressed" is always `release`; a press ends at
+the active level and a bouncy release at the idle level; the pull check releases straight
+from the active level and expects the idle level. For active-low buttons the rules mean
+exactly what they did before. No firmware, validator or runner change was needed: `release`,
+`BOUNCE ... HIGH|LOW` and the edge measurements are already polarity-neutral. Not yet
+tested on hardware (no pull-down assignment in the benchmark).
