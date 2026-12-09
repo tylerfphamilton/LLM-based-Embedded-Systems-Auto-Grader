@@ -1,0 +1,374 @@
+{
+  "schema_version": "0.1",
+  "assignment": "button_toggle_demo",
+  "description": "Debounced button on D2 (active low, INPUT_PULLUP) toggles the LED on D13; each toggle prints ON or OFF on its own line on Serial1 at 9600 baud.",
+  "setup": {
+    "reset": true,
+    "boot_wait_ms": 1000
+  },
+  "params": [],
+  "assumptions": [
+    "The handout does not give a number for 'quickly', so the LED must change within 100 ms of the first press edge, which is about where people start to notice a delay.",
+    "A line may end in \\r\\n (println) or just \\n.",
+    "Each press is simulated with 7 bounces 1 ms apart (about 7 ms of bouncing), and one release is also bounced.",
+    "Each response window is 300 ms, long enough for any reasonable debounce time plus printing at 9600 baud."
+  ],
+  "not_graded": [
+    {
+      "requirement": "Implement debouncing in software without blocking delay() calls.",
+      "reason": "Whether delay() is used cannot be seen electrically; only the debounced behaviour is tested."
+    },
+    {
+      "requirement": "Comment your code.",
+      "reason": "Code style cannot be observed electrically."
+    }
+  ],
+  "steps": [
+    {
+      "op": "measure",
+      "primitive": "logic_trace",
+      "id": "led_off_reset",
+      "requirement": "The LED is off after reset.",
+      "pin": "D13",
+      "window_ms": 100,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 0
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "primitive": "edge_delay",
+      "id": "press1_toggle",
+      "requirement": "The first press turns the LED on exactly once, within 100 ms, despite contact bounce.",
+      "from_pin": "D2",
+      "from_edge": "falling",
+      "to_pin": "D13",
+      "to_edge": "any",
+      "timeout_ms": 300,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "not_null",
+          "field": "delay_ms"
+        },
+        {
+          "op": "le",
+          "field": "delay_ms",
+          "value": 100
+        },
+        {
+          "op": "eq",
+          "field": "to_edge_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "primitive": "uart_read",
+      "id": "press1_print",
+      "requirement": "After the first press, ON is printed on its own line on Serial1 at 9600 baud.",
+      "baud": 9600,
+      "window_ms": 300,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "matches",
+          "field": "text",
+          "value": "^ON\\r?\\n$"
+        },
+        {
+          "op": "eq",
+          "field": "framing_errors",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "drive",
+      "pin": "D2",
+      "action": "bounce",
+      "count": 7,
+      "interval_us": 1000,
+      "final_level": "low"
+    },
+    {
+      "op": "measure",
+      "primitive": "logic_trace",
+      "id": "led_on_after_press1",
+      "requirement": "The LED stays on after the first press.",
+      "pin": "D13",
+      "window_ms": 50,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 1
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "primitive": "logic_trace",
+      "id": "release1_no_toggle",
+      "requirement": "Releasing the button (even with bounce) does not toggle the LED.",
+      "pin": "D13",
+      "window_ms": 300,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        },
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "primitive": "uart_read",
+      "id": "release1_no_print",
+      "requirement": "Releasing the button prints nothing.",
+      "baud": 9600,
+      "window_ms": 300,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "byte_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "drive",
+      "pin": "D2",
+      "action": "bounce",
+      "count": 7,
+      "interval_us": 1000,
+      "final_level": "high"
+    },
+    {
+      "op": "drive",
+      "pin": "D2",
+      "action": "release"
+    },
+    {
+      "op": "wait",
+      "ms": 100
+    },
+    {
+      "op": "measure",
+      "primitive": "edge_delay",
+      "id": "press2_toggle",
+      "requirement": "The second press turns the LED off exactly once, within 100 ms, despite contact bounce.",
+      "from_pin": "D2",
+      "from_edge": "falling",
+      "to_pin": "D13",
+      "to_edge": "any",
+      "timeout_ms": 300,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "not_null",
+          "field": "delay_ms"
+        },
+        {
+          "op": "le",
+          "field": "delay_ms",
+          "value": 100
+        },
+        {
+          "op": "eq",
+          "field": "to_edge_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "primitive": "uart_read",
+      "id": "press2_print",
+      "requirement": "After the second press, OFF is printed on its own line on Serial1.",
+      "baud": 9600,
+      "window_ms": 300,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "matches",
+          "field": "text",
+          "value": "^OFF\\r?\\n$"
+        },
+        {
+          "op": "eq",
+          "field": "framing_errors",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "drive",
+      "pin": "D2",
+      "action": "bounce",
+      "count": 7,
+      "interval_us": 1000,
+      "final_level": "low"
+    },
+    {
+      "op": "measure",
+      "primitive": "logic_trace",
+      "id": "led_off_after_press2",
+      "requirement": "The LED stays off after the second press.",
+      "pin": "D13",
+      "window_ms": 50,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 0
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "primitive": "logic_trace",
+      "id": "pullup",
+      "requirement": "The button pin uses the internal pull-up, so it reads high when released.",
+      "pin": "D2",
+      "window_ms": 50,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "drive",
+      "pin": "D2",
+      "action": "release"
+    },
+    {
+      "op": "measure",
+      "primitive": "logic_trace",
+      "id": "release2_no_toggle",
+      "requirement": "The LED is still off after the button is released.",
+      "pin": "D13",
+      "window_ms": 200,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 0
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "primitive": "edge_delay",
+      "id": "press3_toggle",
+      "requirement": "The third press turns the LED on again exactly once, within 100 ms.",
+      "from_pin": "D2",
+      "from_edge": "falling",
+      "to_pin": "D13",
+      "to_edge": "any",
+      "timeout_ms": 300,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "not_null",
+          "field": "delay_ms"
+        },
+        {
+          "op": "le",
+          "field": "delay_ms",
+          "value": 100
+        },
+        {
+          "op": "eq",
+          "field": "to_edge_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "op": "measure",
+      "primitive": "uart_read",
+      "id": "press3_print",
+      "requirement": "After the third press, ON is printed on its own line on Serial1.",
+      "baud": 9600,
+      "window_ms": 300,
+      "concurrent_with_next": true,
+      "expect": [
+        {
+          "op": "matches",
+          "field": "text",
+          "value": "^ON\\r?\\n$"
+        },
+        {
+          "op": "eq",
+          "field": "framing_errors",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "drive",
+      "pin": "D2",
+      "action": "bounce",
+      "count": 7,
+      "interval_us": 1000,
+      "final_level": "low"
+    },
+    {
+      "op": "measure",
+      "primitive": "logic_trace",
+      "id": "led_on_after_press3",
+      "requirement": "The LED stays on after the third press.",
+      "pin": "D13",
+      "window_ms": 50,
+      "expect": [
+        {
+          "op": "eq",
+          "field": "final_level",
+          "value": 1
+        },
+        {
+          "op": "eq",
+          "field": "edge_count",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

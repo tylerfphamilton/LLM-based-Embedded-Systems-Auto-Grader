@@ -1,0 +1,8 @@
+id,fault,failed_checks,possible_causes,same_cause_as,input_tokens,output_tokens,latency_s,cost_usd,llm_error
+assumes_12bit,assumes_12bit,6,0,5,3203,1566,13.4,0.0221,
+int_division,int_division,6,0,5,3127,1193,9.5,0.0182,
+inverted,inverted,5,0,4,3041,952,7.7,0.0156,
+on_off_only,on_off_only,6,0,5,3267,1168,9.5,0.0182,
+reads_once,reads_once,5,0,4,3037,1127,9.8,0.0173,
+wrong_input_pin,wrong_input_pin,5,0,4,3032,1137,9.8,0.0174,
+wrong_output_pin,wrong_output_pin,6,0,5,3176,1042,7.8,0.0168,

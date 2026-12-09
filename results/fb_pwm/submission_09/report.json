@@ -1,0 +1,238 @@
+{
+  "report_version": "0.1",
+  "assignment": "pwm_1khz_opus",
+  "plan_description": "Checks that a 1 kHz, 25 % duty square wave appears on D5 by itself after reset, without any serial input or button press.",
+  "plan_schema_version": "0.1",
+  "submission": "submission_09",
+  "started_at": "2026-12-03T00:42:36.002585+00:00",
+  "finished_at": "2026-12-03T00:42:53.996436+00:00",
+  "rig": {
+    "transport": "serial:COM5",
+    "flasher": "arduino-cli",
+    "profile": "nucleo-l476rg-draft"
+  },
+  "flash": {
+    "ok": true,
+    "stage": "done",
+    "student_fault": false,
+    "log": "Sketch uses 85392 bytes (8%) of program storage space. Maximum is 983040 bytes.\nGlobal variables use 44552 bytes (16%) of dynamic memory, leaving 217592 bytes for local variables. Maximum is 262144 bytes.\nDevice       : nRF52840-QIAA\nVersion      : Arduino Bootloader (SAM-BA extended) 2.0 [Arduino:IKXYZ]\nAddress      : 0x0\nPages        : 256\nPage Size    : 4096 bytes\nTotal Size   : 1024KB\nPlanes       : 1\nLock Regions : 0\nLocked       : none\nSecurity     : false\nErase flash\n\nDone in 0.000 seconds\nWrite 85400 bytes to flash (21 pages)\n\n[                              ] 0% (0/21 pages)\n[=                             ] 4% (1/21 pages)\n[==                            ] 9% (2/21 pages)\n[====                          ] 14% (3/21 pages)\n[=====                         ] 19% (4/21 pages)\n[=======                       ] 23% (5/21 pages)\n[========                      ] 28% (6/21 pages)\n[==========                    ] 33% (7/21 pages)\n[===========                   ] 38% (8/21 pages)\n[============                  ] 42% (9/21 pages)\n[==============                ] 47% (10/21 pages)\n[===============               ] 52% (11/21 pages)\n[=================             ] 57% (12/21 pages)\n[==================            ] 61% (13/21 pages)\n[====================          ] 66% (14/21 pages)\n[=====================         ] 71% (15/21 pages)\n[======================        ] 76% (16/21 pages)\n[========================      ] 80% (17/21 pages)\n[=========================     ] 85% (18/21 pages)\n[===========================   ] 90% (19/21 pages)\n[============================  ] 95% (20/21 pages)\n[==============================] 100% (21/21 pages)\nDone in 3.490 seconds\nNew upload port: COM3 (serial)\n"
+  },
+  "params": {},
+  "assumptions": [
+    "The handout gives no frequency tolerance, so the default of ±2 % is used (980–1020 Hz).",
+    "The handout gives no duty-cycle tolerance, so the default of ±1 percentage point is used (24–26 %).",
+    "Measuring starts 1000 ms after reset because the Nano needs about 0.5 s to boot before setup() runs. 'Shortly after reset' is read as within that time.",
+    "A 200 ms window (about 200 periods) is long enough to average the frequency and duty cycle."
+  ],
+  "rig_faults": [],
+  "rig_warnings": [],
+  "plan_warnings": [],
+  "checks": [
+    {
+      "id": "starts.frequency_hz",
+      "step_id": "starts",
+      "requirement": "After reset, a signal appears on D5 by itself, without any serial input or button press.",
+      "primitive": "freq_duty",
+      "field": "frequency_hz",
+      "op": "not_null",
+      "expected": null,
+      "expected_text": "any value (not null)",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "FAIL",
+      "reason": "measured no value (null), but expected any value (not null)",
+      "feedback": "This is the same missing-SHORTS bug: with a real period near 65.5 ms, the short initial sampling window used for this check only captures a single edge (edge_count=1), which is not enough to compute a frequency, so the tool reports null instead of treating it as 'no signal'.",
+      "code_location": "submission_09.ino:43",
+      "cause_found": true,
+      "same_cause_as": "pwm.frequency_hz"
+    },
+    {
+      "id": "pwm.frequency_hz",
+      "step_id": "pwm",
+      "requirement": "The signal on D5 has a frequency of 1 kHz and a duty cycle of 25 %.",
+      "primitive": "freq_duty",
+      "field": "frequency_hz",
+      "op": "approx",
+      "expected": 1000.0,
+      "expected_text": "≈ 1000 Hz ± 2%",
+      "tolerance": {
+        "tol_pct": 2.0
+      },
+      "measured": 15.413,
+      "verdict": "FAIL",
+      "reason": "measured 15.413 Hz, but expected ≈ 1000 Hz ± 2%",
+      "feedback": "The timer never resets after reaching CC[1]. There is no TIMER2->SHORTS = TIMER_SHORTS_COMPARE1_CLEAR_Msk (or equivalent TASKS_CLEAR tied to COMPARE[1] via PPI), so the 16-bit TIMER2 counter free-runs from 0 to 65536 ticks (1 µs/tick) before wrapping, giving a real period of about 65.536 ms instead of the intended 1000 µs. That is roughly a 65x longer period, matching the measured 15.413 Hz versus the expected 1000 Hz (1000/15.413 ≈ 64.9). Check the PPI/SHORTS configuration around CC[1] = T_PERIOD_US (line 43) and the lack of any clear-on-compare mechanism before TASKS_START on line 52.",
+      "code_location": "submission_09.ino:43",
+      "cause_found": true,
+      "same_cause_as": null
+    },
+    {
+      "id": "pwm.duty_pct",
+      "step_id": "pwm",
+      "requirement": "The signal on D5 has a frequency of 1 kHz and a duty cycle of 25 %.",
+      "primitive": "freq_duty",
+      "field": "duty_pct",
+      "op": "approx",
+      "expected": 25.0,
+      "expected_text": "≈ 25% ± 1 pt",
+      "tolerance": {
+        "tol_abs": 1.0
+      },
+      "measured": 98.86,
+      "verdict": "FAIL",
+      "reason": "measured 98.86%, but expected ≈ 25% ± 1 pt",
+      "feedback": "Same root cause as pwm.frequency_hz: because the timer never clears at CC[1], the pin stays high for nearly the whole 65.536 ms overflow period (toggling low only for the first 250 µs each cycle), producing ~98.86% high time instead of the intended 25%.",
+      "code_location": "submission_09.ino:43",
+      "cause_found": true,
+      "same_cause_as": "pwm.frequency_hz"
+    },
+    {
+      "id": "not_graded.1",
+      "step_id": null,
+      "requirement": "Use one of the nRF52840's hardware timers / PWM peripherals, not loop()-based toggling with delay()/delayMicroseconds() or analogWrite().",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "The pin shows the same signal whichever way it is made, so this is checked at the TA code review.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.2",
+      "step_id": null,
+      "requirement": "Comment the register values or constants you chose and explain how you computed them.",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Comments and code style can't be seen on the pins. They are checked at the TA review.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.3",
+      "step_id": null,
+      "requirement": "Submit a single sketch folder with the .ino file and any .cpp/.h files it uses.",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "This is about how you hand in the files, which the test rig can't measure.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    }
+  ],
+  "command_log": [
+    {
+      "t_ms": 0.046,
+      "dir": "tx",
+      "line": "PING"
+    },
+    {
+      "t_ms": 5.097,
+      "dir": "rx",
+      "line": "OK fw=\"0.1\" protocol=\"0.2\" pinmap=\"a62650fe\""
+    },
+    {
+      "t_ms": 5.155,
+      "dir": "note",
+      "line": "handshake: {'fw': '0.1', 'protocol': '0.2', 'pinmap': 'a62650fe'}"
+    },
+    {
+      "t_ms": 16710.084,
+      "dir": "tx",
+      "line": "DRIVE D2 RELEASE"
+    },
+    {
+      "t_ms": 16712.636,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16712.689,
+      "dir": "tx",
+      "line": "DAC A0 200"
+    },
+    {
+      "t_ms": 16714.626,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16714.653,
+      "dir": "tx",
+      "line": "RESET"
+    },
+    {
+      "t_ms": 16726.713,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16726.786,
+      "dir": "tx",
+      "line": "WAIT 1000"
+    },
+    {
+      "t_ms": 17730.136,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 17730.198,
+      "dir": "tx",
+      "line": "FREQ D5 50"
+    },
+    {
+      "t_ms": 17786.557,
+      "dir": "rx",
+      "line": "OK frequency_hz=null duty_pct=null edge_count=1"
+    },
+    {
+      "t_ms": 17786.668,
+      "dir": "tx",
+      "line": "FREQ D5 200"
+    },
+    {
+      "t_ms": 17993.556,
+      "dir": "rx",
+      "line": "OK frequency_hz=15.413 duty_pct=98.86 edge_count=3"
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "PASS": 0,
+    "FAIL": 3,
+    "BORDERLINE": 0,
+    "ERROR": 0,
+    "NOT_GRADED": 3
+  },
+  "llm": {
+    "model": "claude-sonnet-5",
+    "prompt_version": "171e5c48",
+    "input_tokens": 3377,
+    "output_tokens": 2108,
+    "latency_s": 23.361,
+    "warnings": [],
+    "error": null
+  }
+}

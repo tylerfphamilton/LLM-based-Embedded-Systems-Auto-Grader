@@ -1,0 +1,164 @@
+{
+  "report_version": "0.1",
+  "assignment": "pwm_1khz",
+  "plan_description": "Generate a 1 kHz PWM signal with 25% duty cycle on pin D5.",
+  "plan_schema_version": "0.1",
+  "submission": "submission_09",
+  "started_at": "2026-12-03T00:37:41.425326+00:00",
+  "finished_at": "2026-12-03T00:37:59.005706+00:00",
+  "rig": {
+    "transport": "serial:COM5",
+    "flasher": "arduino-cli",
+    "profile": "nucleo-l476rg-draft"
+  },
+  "flash": {
+    "ok": true,
+    "stage": "done",
+    "student_fault": false,
+    "log": "Sketch uses 85392 bytes (8%) of program storage space. Maximum is 983040 bytes.\nGlobal variables use 44552 bytes (16%) of dynamic memory, leaving 217592 bytes for local variables. Maximum is 262144 bytes.\nDevice       : nRF52840-QIAA\nVersion      : Arduino Bootloader (SAM-BA extended) 2.0 [Arduino:IKXYZ]\nAddress      : 0x0\nPages        : 256\nPage Size    : 4096 bytes\nTotal Size   : 1024KB\nPlanes       : 1\nLock Regions : 0\nLocked       : none\nSecurity     : false\nErase flash\n\nDone in 0.001 seconds\nWrite 85400 bytes to flash (21 pages)\n\n[                              ] 0% (0/21 pages)\n[=                             ] 4% (1/21 pages)\n[==                            ] 9% (2/21 pages)\n[====                          ] 14% (3/21 pages)\n[=====                         ] 19% (4/21 pages)\n[=======                       ] 23% (5/21 pages)\n[========                      ] 28% (6/21 pages)\n[==========                    ] 33% (7/21 pages)\n[===========                   ] 38% (8/21 pages)\n[============                  ] 42% (9/21 pages)\n[==============                ] 47% (10/21 pages)\n[===============               ] 52% (11/21 pages)\n[=================             ] 57% (12/21 pages)\n[==================            ] 61% (13/21 pages)\n[====================          ] 66% (14/21 pages)\n[=====================         ] 71% (15/21 pages)\n[======================        ] 76% (16/21 pages)\n[========================      ] 80% (17/21 pages)\n[=========================     ] 85% (18/21 pages)\n[===========================   ] 90% (19/21 pages)\n[============================  ] 95% (20/21 pages)\n[==============================] 100% (21/21 pages)\nDone in 3.578 seconds\nNew upload port: COM3 (serial)\n"
+  },
+  "params": {},
+  "assumptions": [
+    "Handout gives no tolerance; assumed ±2% frequency and ±1 percentage point duty cycle",
+    "Signal is stable 500 ms after reset"
+  ],
+  "rig_faults": [],
+  "rig_warnings": [],
+  "plan_warnings": [],
+  "checks": [
+    {
+      "id": "pwm.frequency_hz",
+      "step_id": "pwm",
+      "requirement": "D5 outputs a 1 kHz PWM signal with 25% duty cycle",
+      "primitive": "freq_duty",
+      "field": "frequency_hz",
+      "op": "approx",
+      "expected": 1000.0,
+      "expected_text": "≈ 1000 Hz ± 2%",
+      "tolerance": {
+        "tol_pct": 2.0
+      },
+      "measured": null,
+      "verdict": "FAIL",
+      "reason": "nothing was measured for 'frequency_hz' (null, e.g. no signal or no response); expected ≈ 1000 Hz ± 2%",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "pwm.duty_pct",
+      "step_id": "pwm",
+      "requirement": "D5 outputs a 1 kHz PWM signal with 25% duty cycle",
+      "primitive": "freq_duty",
+      "field": "duty_pct",
+      "op": "approx",
+      "expected": 25.0,
+      "expected_text": "≈ 25% ± 1 pt",
+      "tolerance": {
+        "tol_abs": 1.0
+      },
+      "measured": null,
+      "verdict": "FAIL",
+      "reason": "nothing was measured for 'duty_pct' (null, e.g. no signal or no response); expected ≈ 25% ± 1 pt",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.1",
+      "step_id": null,
+      "requirement": "Use a hardware timer (not analogWrite or a delay loop)",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Not observable electrically",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    }
+  ],
+  "command_log": [
+    {
+      "t_ms": 0.036,
+      "dir": "tx",
+      "line": "PING"
+    },
+    {
+      "t_ms": 4.728,
+      "dir": "rx",
+      "line": "OK fw=\"0.1\" protocol=\"0.2\" pinmap=\"a62650fe\""
+    },
+    {
+      "t_ms": 4.787,
+      "dir": "note",
+      "line": "handshake: {'fw': '0.1', 'protocol': '0.2', 'pinmap': 'a62650fe'}"
+    },
+    {
+      "t_ms": 16453.09,
+      "dir": "tx",
+      "line": "DRIVE D2 RELEASE"
+    },
+    {
+      "t_ms": 16457.382,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16457.469,
+      "dir": "tx",
+      "line": "DAC A0 200"
+    },
+    {
+      "t_ms": 16459.664,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16459.717,
+      "dir": "tx",
+      "line": "RESET"
+    },
+    {
+      "t_ms": 16471.289,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16471.339,
+      "dir": "tx",
+      "line": "WAIT 1000"
+    },
+    {
+      "t_ms": 17474.295,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 17474.39,
+      "dir": "tx",
+      "line": "FREQ D5 100"
+    },
+    {
+      "t_ms": 17580.18,
+      "dir": "rx",
+      "line": "OK frequency_hz=null duty_pct=null edge_count=1"
+    }
+  ],
+  "summary": {
+    "total": 3,
+    "PASS": 0,
+    "FAIL": 2,
+    "BORDERLINE": 0,
+    "ERROR": 0,
+    "NOT_GRADED": 1
+  },
+  "llm": null
+}

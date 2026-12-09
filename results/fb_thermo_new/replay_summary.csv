@@ -1,0 +1,3 @@
+id,fault,failed_checks,possible_causes,same_cause_as,input_tokens,output_tokens,latency_s,cost_usd,llm_error
+submission_01,confirm_count_too_slow,4,0,3,3366,2244,22.4,0.0292,
+submission_03,sends_nul_byte,2,0,1,3080,509,5.2,0.0112,

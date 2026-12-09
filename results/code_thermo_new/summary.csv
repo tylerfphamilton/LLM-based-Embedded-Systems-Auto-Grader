@@ -1,0 +1,4 @@
+submission,ground_truth_faulty,fault,pass,fail,unsure,flagged,error,llm_error,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+submission_01,true,confirm_count_too_slow,11,1,0,true,0,,3650,2956,26.052,0.036860,28.9
+submission_02,true,assumes_3v6_full_scale,8,4,0,true,0,,3413,4483,42.828,0.051656,42.8
+submission_03,true,sends_nul_byte,12,0,0,false,0,,3413,3267,31.377,0.039496,31.4

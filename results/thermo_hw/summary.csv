@@ -1,0 +1,11 @@
+assignment,submission,ground_truth_faulty,fault,pass,fail,borderline,error,flagged,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+thermostat,assumes_5v,true,assumes_5v,8,13,0,0,true,,,,,22.1
+thermostat,correct,false,,21,0,0,0,false,,,,,22.6
+thermostat,correct_alt_style,false,,21,0,0,0,false,,,,,23.4
+thermostat,led_inverted,true,led_inverted,14,7,0,0,true,,,,,22.7
+thermostat,no_hysteresis,true,no_hysteresis,11,10,0,0,true,,,,,23.5
+thermostat,prints_every_loop,true,prints_every_loop,14,7,0,0,true,,,,,22.1
+thermostat,raw_vs_volts,true,raw_vs_volts,9,12,0,0,true,,,,,24.0
+thermostat,swapped_thresholds,true,swapped_thresholds,13,8,0,0,true,,,,,23.7
+thermostat,too_slow,true,too_slow,10,11,0,0,true,,,,,22.0
+thermostat,wrong_text,true,wrong_text,17,4,0,0,true,,,,,21.9

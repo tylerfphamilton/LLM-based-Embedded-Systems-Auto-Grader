@@ -1,0 +1,18 @@
+submission,ground_truth_faulty,fault,pass,fail,unsure,flagged,error,llm_error,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+borderline,false,,4,0,0,false,0,,2236,880,8.286,0.013272,11.1
+broken,true,compiler_error,0,4,0,true,0,,2388,854,8.020,0.013316,8.0
+correct,false,,4,0,0,false,0,,2388,945,8.191,0.014226,8.2
+correct_alt_style,false,,4,0,0,false,0,,2251,957,8.864,0.014072,8.9
+submission_01,true,,2,2,0,true,0,,3056,2285,22.503,0.028962,22.5
+submission_02,false,,1,3,0,true,0,,3028,14050,158.408,0.146556,158.4
+submission_03,true,,0,0,0,false,4,the response has no 'submit_code_grade' tool call (stop_reason='max_tokens'),3134,16000,181.215,0.166268,181.2
+submission_04,true,,0,0,0,false,4,the response has no 'submit_code_grade' tool call (stop_reason='max_tokens'),2976,16000,185.790,0.165952,185.8
+submission_05,true,,4,0,0,false,0,,3336,10906,123.885,0.115732,123.9
+submission_06,true,,0,0,0,false,4,the response has no 'submit_code_grade' tool call (stop_reason='max_tokens'),2788,16000,186.906,0.165576,186.9
+submission_07,true,,1,3,0,true,0,,2854,9151,100.948,0.097218,101.0
+submission_08,true,,2,2,0,true,0,,2959,4487,50.849,0.050788,50.9
+submission_09,true,,1,3,0,true,0,,3292,5246,59.236,0.059044,59.2
+submission_10,false,,1,3,0,true,0,,2754,12269,140.946,0.128198,140.9
+wrong_duty,true,wrong_duty,2,2,0,true,0,,2403,979,8.427,0.014596,8.4
+wrong_pin,true,wrong_pin,0,4,0,true,0,,2399,1073,10.191,0.015528,10.2
+wrong_prescaler,true,wrong_prescaler,2,2,0,true,0,,2374,1594,14.959,0.020688,15.0

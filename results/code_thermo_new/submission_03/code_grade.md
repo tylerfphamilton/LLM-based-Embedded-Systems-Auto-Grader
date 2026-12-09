@@ -1,0 +1,18 @@
+# Code-only grade: submission_03
+
+> Baseline: claude-sonnet-5 read the code only (no hardware, no measurement).
+
+| Requirement | Verdict | Reason |
+|---|---|---|
+| The sketch reads the temperature sensor on pin A0 using analogRead() at the default 10-bit resolution (0-1023 over 0-3.3 V) and converts the reading to a voltage using 3.3 V as the reference, without using a library. | PASS | loop() calls analogRead(sensorPin) and converts with volts = counts \* 3.3 / 1023.0, matching the 10-bit/3.3V conversion without any library. (submission\_03.ino:33) |
+| Immediately after reset, the fan output on pin D13 is off (LOW). | PASS | setup() sets pinMode(fanPin, OUTPUT) then digitalWrite(fanPin, LOW), and fan is initialized false, so the fan starts off. (submission\_03.ino:27-28) |
+| The fan output on pin D13 turns on (HIGH) when the A0 voltage rises above 2.0 V. | PASS | The condition \`!fan && volts \> 2.0\` sets fan=true and drives the pin HIGH when voltage exceeds 2.0 V. (submission\_03.ino:35-38) |
+| The fan output on pin D13 turns off (LOW) when the A0 voltage falls below 1.5 V. | PASS | The condition \`fan && volts \< 1.5\` sets fan=false and drives the pin LOW when voltage drops below 1.5 V. (submission\_03.ino:39-42) |
+| While the A0 voltage is between 1.5 V and 2.0 V, the fan output on pin D13 keeps its current state (stays off if it was off, stays on if it was on). | PASS | Between 1.5 V and 2.0 V neither if/else-if condition is true, so fan and the pin state are left unchanged, implementing hysteresis. (submission\_03.ino:35-43) |
+| All serial output is sent on Serial1 (pins D0/D1) at 9600 baud, not on the USB Serial port. | PASS | Serial1.begin(9600) is called in setup and all reporting goes through Serial1.write in report(); the USB Serial object is never used. (submission\_03.ino:29) |
+| When the fan turns on, the sketch prints the line "FAN ON" on Serial1 exactly once for that change. | PASS | On the off-to-on transition, report(msgOn, sizeof(msgOn)) writes "FAN ON\\r\\n" once via Serial1.write, satisfying a single line print per change (the extra trailing NUL byte from sizeof() is a negligible artifact, not an additional visible message). (submission\_03.ino:38) |
+| When the fan turns off, the sketch prints the line "FAN OFF" on Serial1 exactly once for that change. | PASS | On the on-to-off transition, report(msgOff, sizeof(msgOff)) writes "FAN OFF\\r\\n" once via Serial1.write. (submission\_03.ino:42) |
+| The sketch prints no message on Serial1 at start-up. | PASS | setup() only configures the pin and starts Serial1; it never calls report() or Serial1.write, so nothing is printed at start-up. (submission\_03.ino:26-30) |
+| The sketch prints nothing on Serial1 while the fan state does not change. | PASS | report() is only called inside the two branches that change \`fan\`; when neither condition is met (no state change) loop() does nothing else, so no output is produced. (submission\_03.ino:35-43) |
+| The LED state and the corresponding Serial1 message follow a change in the A0 voltage within 100 ms. | PASS | loop() has no delay() or blocking waits; analogRead, digitalWrite and a short Serial1.write execute quickly each iteration, so a voltage change is reflected on the LED and reported well within 100 ms. (submission\_03.ino:32-44) |
+| The sketch keeps reading A0 repeatedly inside loop() without using long delay() calls that would block updates for more than 100 ms. | PASS | loop() calls analogRead(sensorPin) on every pass with no delay() calls anywhere in the sketch, so reading is continuous and non-blocking. (submission\_03.ino:33) |

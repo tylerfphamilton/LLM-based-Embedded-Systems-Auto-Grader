@@ -1,0 +1,18 @@
+# Code-only grade: no_hysteresis
+
+> Baseline: claude-sonnet-5 read the code only (no hardware, no measurement).
+
+| Requirement | Verdict | Reason |
+|---|---|---|
+| The sketch reads the temperature sensor on pin A0 using analogRead() at the default 10-bit resolution (0-1023 over 0-3.3 V) and converts the reading to a voltage using 3.3 V as the reference, without using a library. | PASS | Reads A0 with analogRead() and converts using v = analogRead(SENSOR\_PIN) \* 3.3 / 1023.0, matching the default 10-bit resolution over the 3.3V reference, with no library used. (no\_hysteresis.ino:24) |
+| Immediately after reset, the fan output on pin D13 is off (LOW). | PASS | setup() sets FAN\_PIN as OUTPUT and explicitly writes LOW, and the fan state variable starts false. (no\_hysteresis.ino:15-19) |
+| The fan output on pin D13 turns on (HIGH) when the A0 voltage rises above 2.0 V. | FAIL | The code uses a single SWITCH\_V of 1.75V to decide shouldBeOn, so the fan turns on as soon as voltage exceeds 1.75V rather than waiting for the required 2.0V threshold. (no\_hysteresis.ino:13,25) |
+| The fan output on pin D13 turns off (LOW) when the A0 voltage falls below 1.5 V. | FAIL | The same single threshold (1.75V) is used to turn the fan off, so it turns off as soon as voltage drops below 1.75V instead of the required 1.5V. (no\_hysteresis.ino:13,25) |
+| While the A0 voltage is between 1.5 V and 2.0 V, the fan output on pin D13 keeps its current state (stays off if it was off, stays on if it was on). | FAIL | There is only one comparison point (SWITCH\_V = 1.75) and no separate on/off thresholds, so no hysteresis band is implemented; the fan state changes anywhere voltage crosses 1.75V instead of holding state between 1.5V and 2.0V. (no\_hysteresis.ino:25) |
+| All serial output is sent on Serial1 (pins D0/D1) at 9600 baud, not on the USB Serial port. | PASS | Serial1.begin(9600) is called in setup and all printing uses Serial1.println, never the USB Serial object. (no\_hysteresis.ino:20,30) |
+| When the fan turns on, the sketch prints the line "FAN ON" on Serial1 exactly once for that change. | PASS | When shouldBeOn becomes true and differs from the stored fan state, the code updates fan and prints "FAN ON" exactly once inside the if-block. (no\_hysteresis.ino:27-30) |
+| When the fan turns off, the sketch prints the line "FAN OFF" on Serial1 exactly once for that change. | PASS | When shouldBeOn becomes false and differs from the stored fan state, the code updates fan and prints "FAN OFF" exactly once inside the if-block. (no\_hysteresis.ino:27-30) |
+| The sketch prints no message on Serial1 at start-up. | PASS | setup() only configures the pin and begins Serial1; it contains no print statement. (no\_hysteresis.ino:17-21) |
+| The sketch prints nothing on Serial1 while the fan state does not change. | PASS | The println call is nested inside the if(shouldBeOn != fan) block, so nothing is printed when the computed state equals the current fan state. (no\_hysteresis.ino:27-31) |
+| The LED state and the corresponding Serial1 message follow a change in the A0 voltage within 100 ms. | PASS | loop() has no delay or blocking calls; it reads A0 and updates the LED/Serial1 immediately on each iteration, so changes are reflected essentially instantly (well under 100 ms). (no\_hysteresis.ino:23-32) |
+| The sketch keeps reading A0 repeatedly inside loop() without using long delay() calls that would block updates for more than 100 ms. | PASS | loop() repeatedly calls analogRead() every iteration with no delay() call anywhere in the sketch, so it never blocks for more than 100 ms. (no\_hysteresis.ino:23-32) |

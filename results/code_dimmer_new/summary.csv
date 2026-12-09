@@ -1,0 +1,5 @@
+submission,ground_truth_faulty,fault,pass,fail,unsure,flagged,error,llm_error,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+submission_01,true,slew_limited_fade,4,1,0,true,0,,2838,1782,18.831,0.023496,21.9
+submission_02,true,internal_2v4_reference,4,1,0,true,0,,2610,1861,17.402,0.023830,17.4
+submission_03,true,boot_offset_calibration,4,1,0,true,0,,2799,2000,20.920,0.025598,20.9
+submission_04,true,pullup_on_adc_input,4,1,0,true,0,,2628,3174,33.724,0.036996,33.7

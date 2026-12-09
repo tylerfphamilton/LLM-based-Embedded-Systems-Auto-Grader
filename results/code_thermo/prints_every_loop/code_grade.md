@@ -1,0 +1,18 @@
+# Code-only grade: prints_every_loop
+
+> Baseline: claude-sonnet-5 read the code only (no hardware, no measurement).
+
+| Requirement | Verdict | Reason |
+|---|---|---|
+| The sketch reads the temperature sensor on pin A0 using analogRead() at the default 10-bit resolution (0-1023 over 0-3.3 V) and converts the reading to a voltage using 3.3 V as the reference, without using a library. | PASS | loop() reads analogRead(TEMP\_PIN) on A0 and converts with volts = raw \* 3.3 / 1023.0, matching the 10-bit, 3.3V reference conversion, with no library used. (prints\_every\_loop.ino:29) |
+| Immediately after reset, the fan output on pin D13 is off (LOW). | PASS | setup() sets FAN\_PIN as OUTPUT and immediately writes LOW, and fanOn is initialized false, so the fan is off right after reset. (prints\_every\_loop.ino:24) |
+| The fan output on pin D13 turns on (HIGH) when the A0 voltage rises above 2.0 V. | PASS | In loop(), 'if (volts \> V\_ON) fanOn = true;' sets the fan on whenever the voltage exceeds 2.0 V, and digitalWrite then drives the pin HIGH. (prints\_every\_loop.ino:32) |
+| The fan output on pin D13 turns off (LOW) when the A0 voltage falls below 1.5 V. | PASS | 'else if (volts \< V\_OFF) fanOn = false;' turns the fan off whenever the voltage drops below 1.5 V. (prints\_every\_loop.ino:34) |
+| While the A0 voltage is between 1.5 V and 2.0 V, the fan output on pin D13 keeps its current state (stays off if it was off, stays on if it was on). | PASS | When volts is between V\_OFF and V\_ON neither branch executes, so fanOn retains its previous value, implementing hysteresis correctly. (prints\_every\_loop.ino:32) |
+| All serial output is sent on Serial1 (pins D0/D1) at 9600 baud, not on the USB Serial port. | PASS | setup() calls Serial1.begin(9600) and all output uses Serial1.println, matching the required port and baud rate. (prints\_every\_loop.ino:25) |
+| When the fan turns on, the sketch prints the line "FAN ON" on Serial1 exactly once for that change. | FAIL | Serial1.println(fanOn ? "FAN ON" : "FAN OFF") runs unconditionally every single loop() iteration, not just on a state change, so "FAN ON" is printed repeatedly while the fan stays on instead of exactly once per transition. (prints\_every\_loop.ino:40) |
+| When the fan turns off, the sketch prints the line "FAN OFF" on Serial1 exactly once for that change. | FAIL | The same unconditional println at line 40 prints "FAN OFF" on every loop iteration while the fan is off, not only once when it turns off. (prints\_every\_loop.ino:40) |
+| The sketch prints no message on Serial1 at start-up. | FAIL | Since fanOn is false at start and loop() unconditionally prints on every iteration, the very first loop() call prints "FAN OFF" right after setup(), producing a start-up message. (prints\_every\_loop.ino:40) |
+| The sketch prints nothing on Serial1 while the fan state does not change. | FAIL | The print statement at line 40 is outside any change-detection logic and executes on every loop() call regardless of whether fanOn changed, so messages are printed continuously even with no state change. (prints\_every\_loop.ino:40) |
+| The LED state and the corresponding Serial1 message follow a change in the A0 voltage within 100 ms. | PASS | loop() has no delay() and re-reads A0 and re-drives the LED/serial every iteration, so the LED and message reflect a voltage change almost immediately, well within 100 ms. (prints\_every\_loop.ino:28) |
+| The sketch keeps reading A0 repeatedly inside loop() without using long delay() calls that would block updates for more than 100 ms. | PASS | loop() repeatedly calls analogRead on each pass with no delay() calls anywhere in the sketch, so it never blocks for more than 100 ms. (prints\_every\_loop.ino:29) |

@@ -1,0 +1,11 @@
+submission,ground_truth_faulty,fault,pass,fail,unsure,flagged,error,llm_error,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+assumes_5v,true,assumes_5v,8,4,0,true,0,,3430,2983,25.324,0.036690,25.3
+correct,false,,12,0,0,false,0,,3417,2155,17.955,0.028384,18.0
+correct_alt_style,false,,12,0,0,false,0,,3682,1899,15.786,0.026354,15.8
+led_inverted,true,led_inverted,9,3,0,true,0,,3391,4587,43.501,0.052652,43.5
+no_hysteresis,true,no_hysteresis,9,3,0,true,0,,3312,1922,15.896,0.025844,15.9
+prints_every_loop,true,prints_every_loop,8,4,0,true,0,,3408,2206,18.590,0.028876,18.6
+raw_vs_volts,true,raw_vs_volts,8,4,0,true,0,,3393,3440,32.288,0.041186,32.3
+swapped_thresholds,true,swapped_thresholds,9,3,0,true,0,,3371,2834,25.930,0.035082,25.9
+too_slow,true,too_slow,10,2,0,true,0,,3455,2195,17.744,0.028860,17.7
+wrong_text,true,wrong_text,10,2,0,true,0,,3479,1974,15.884,0.026698,15.9

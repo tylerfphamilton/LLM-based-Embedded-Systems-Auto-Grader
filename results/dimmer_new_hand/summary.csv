@@ -1,0 +1,5 @@
+assignment,submission,ground_truth_faulty,fault,pass,fail,borderline,error,flagged,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+analog_dimmer,submission_01,true,slew_limited_fade,5,3,0,0,true,,,,,18.3
+analog_dimmer,submission_02,true,internal_2v4_reference,3,5,0,0,true,,,,,18.5
+analog_dimmer,submission_03,true,boot_offset_calibration,4,4,0,0,true,,,,,18.4
+analog_dimmer,submission_04,true,pullup_on_adc_input,5,3,0,0,true,,,,,18.3

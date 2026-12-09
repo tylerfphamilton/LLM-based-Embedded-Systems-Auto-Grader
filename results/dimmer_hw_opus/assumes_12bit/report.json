@@ -1,0 +1,506 @@
+{
+  "report_version": "0.1",
+  "assignment": "analog_dimmer_opus",
+  "plan_description": "Sets several voltages on A0 with the DAC and checks that the PWM duty cycle on D5 follows the line 0 V → 0 %, 3.3 V → 100 % within ±3 percentage points, no more than 50 ms after each change (rising and falling).",
+  "plan_schema_version": "0.1",
+  "submission": "assumes_12bit",
+  "started_at": "2026-12-02T22:21:30.567734+00:00",
+  "finished_at": "2026-12-02T22:21:49.210724+00:00",
+  "rig": {
+    "transport": "serial:COM5",
+    "flasher": "arduino-cli",
+    "profile": "nucleo-l476rg-draft"
+  },
+  "flash": {
+    "ok": true,
+    "stage": "done",
+    "student_fault": false,
+    "log": "Sketch uses 89288 bytes (9%) of program storage space. Maximum is 983040 bytes.\nGlobal variables use 44792 bytes (17%) of dynamic memory, leaving 217352 bytes for local variables. Maximum is 262144 bytes.\nDevice       : nRF52840-QIAA\nVersion      : Arduino Bootloader (SAM-BA extended) 2.0 [Arduino:IKXYZ]\nAddress      : 0x0\nPages        : 256\nPage Size    : 4096 bytes\nTotal Size   : 1024KB\nPlanes       : 1\nLock Regions : 0\nLocked       : none\nSecurity     : false\nErase flash\n\nDone in 0.000 seconds\nWrite 89296 bytes to flash (22 pages)\n\n[                              ] 0% (0/22 pages)\n[=                             ] 4% (1/22 pages)\n[==                            ] 9% (2/22 pages)\n[====                          ] 13% (3/22 pages)\n[=====                         ] 18% (4/22 pages)\n[======                        ] 22% (5/22 pages)\n[========                      ] 27% (6/22 pages)\n[=========                     ] 31% (7/22 pages)\n[==========                    ] 36% (8/22 pages)\n[============                  ] 40% (9/22 pages)\n[=============                 ] 45% (10/22 pages)\n[===============               ] 50% (11/22 pages)\n[================              ] 54% (12/22 pages)\n[=================             ] 59% (13/22 pages)\n[===================           ] 63% (14/22 pages)\n[====================          ] 68% (15/22 pages)\n[=====================         ] 72% (16/22 pages)\n[=======================       ] 77% (17/22 pages)\n[========================      ] 81% (18/22 pages)\n[=========================     ] 86% (19/22 pages)\n[===========================   ] 90% (20/22 pages)\n[============================  ] 95% (21/22 pages)\n[==============================] 100% (22/22 pages)\nDone in 3.518 seconds\nNew upload port: COM3 (serial)\n"
+  },
+  "params": {},
+  "assumptions": [
+    "The rig's DAC can only output 200–3100 mV, so the 0 V and 3.3 V end points are checked at nearby voltages (200 mV and 3100 mV) on the same line.",
+    "Expected duty cycles are computed as mV / 3300 × 100 %, using the ±3 percentage point tolerance from the handout.",
+    "Each measurement starts 50 ms after the voltage change, which is the 50 ms response limit from the handout.",
+    "A 100 ms freq_duty window covers many periods of the Nano's default analogWrite PWM (about 500 Hz)."
+  ],
+  "rig_faults": [],
+  "rig_warnings": [],
+  "plan_warnings": [],
+  "checks": [
+    {
+      "id": "duty_200mv.duty_pct",
+      "step_id": "duty_200mv",
+      "requirement": "At 0.2 V on A0 the duty cycle on D5 is about 6 % (±3 points).",
+      "primitive": "freq_duty",
+      "field": "duty_pct",
+      "op": "approx",
+      "expected": 6.1,
+      "expected_text": "≈ 6.1% ± 3 pt",
+      "tolerance": {
+        "tol_abs": 3.0
+      },
+      "measured": 1.15,
+      "verdict": "FAIL",
+      "reason": "measured 1.15%, but expected ≈ 6.1% ± 3 pt",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "duty_1000mv.duty_pct",
+      "step_id": "duty_1000mv",
+      "requirement": "Within 50 ms of A0 rising to 1.0 V, the duty cycle on D5 is about 30 % (±3 points).",
+      "primitive": "freq_duty",
+      "field": "duty_pct",
+      "op": "approx",
+      "expected": 30.3,
+      "expected_text": "≈ 30.3% ± 3 pt",
+      "tolerance": {
+        "tol_abs": 3.0
+      },
+      "measured": 7.45,
+      "verdict": "FAIL",
+      "reason": "measured 7.45%, but expected ≈ 30.3% ± 3 pt",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "duty_1650mv.duty_pct",
+      "step_id": "duty_1650mv",
+      "requirement": "Within 50 ms of A0 changing to 1.65 V, the duty cycle on D5 is about 50 % (±3 points).",
+      "primitive": "freq_duty",
+      "field": "duty_pct",
+      "op": "approx",
+      "expected": 50.0,
+      "expected_text": "≈ 50% ± 3 pt",
+      "tolerance": {
+        "tol_abs": 3.0
+      },
+      "measured": 12.5,
+      "verdict": "FAIL",
+      "reason": "measured 12.5%, but expected ≈ 50% ± 3 pt",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "duty_2500mv.duty_pct",
+      "step_id": "duty_2500mv",
+      "requirement": "Within 50 ms of A0 changing to 2.5 V, the duty cycle on D5 is about 76 % (±3 points).",
+      "primitive": "freq_duty",
+      "field": "duty_pct",
+      "op": "approx",
+      "expected": 75.8,
+      "expected_text": "≈ 75.8% ± 3 pt",
+      "tolerance": {
+        "tol_abs": 3.0
+      },
+      "measured": 18.91,
+      "verdict": "FAIL",
+      "reason": "measured 18.91%, but expected ≈ 75.8% ± 3 pt",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "duty_3100mv.duty_pct",
+      "step_id": "duty_3100mv",
+      "requirement": "Within 50 ms of A0 changing to 3.1 V, the duty cycle on D5 is about 94 % (±3 points).",
+      "primitive": "freq_duty",
+      "field": "duty_pct",
+      "op": "approx",
+      "expected": 93.9,
+      "expected_text": "≈ 93.9% ± 3 pt",
+      "tolerance": {
+        "tol_abs": 3.0
+      },
+      "measured": 23.5,
+      "verdict": "FAIL",
+      "reason": "measured 23.5%, but expected ≈ 93.9% ± 3 pt",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "duty_fall_500mv.duty_pct",
+      "step_id": "duty_fall_500mv",
+      "requirement": "Within 50 ms of A0 dropping from 3.1 V to 0.5 V, the duty cycle on D5 falls to about 15 % (±3 points).",
+      "primitive": "freq_duty",
+      "field": "duty_pct",
+      "op": "approx",
+      "expected": 15.2,
+      "expected_text": "≈ 15.2% ± 3 pt",
+      "tolerance": {
+        "tol_abs": 3.0
+      },
+      "measured": 3.5,
+      "verdict": "FAIL",
+      "reason": "measured 3.5%, but expected ≈ 15.2% ± 3 pt",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.1",
+      "step_id": null,
+      "requirement": "Read A0 with analogRead() at the default 10-bit resolution, without a library.",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Which function or library the code uses can't be seen electrically. Only the resulting duty cycle is checked.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.2",
+      "step_id": null,
+      "requirement": "Set the brightness with analogWrite() on D5 (8 bits).",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Which API produces the PWM can't be seen electrically. Only the duty cycle on D5 is checked.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.3",
+      "step_id": null,
+      "requirement": "0 V gives exactly 0 % and 3.3 V gives exactly 100 %.",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "The rig's DAC can't output below 200 mV or above 3100 mV. Also, a constant level has no PWM edges to measure, so these points are checked at 200 mV and 3100 mV instead.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.4",
+      "step_id": null,
+      "requirement": "PWM frequency.",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "The handout says the frequency is not graded.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.5",
+      "step_id": null,
+      "requirement": "No serial output is needed.",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "This is not a requirement to check, and the serial port isn't used.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.6",
+      "step_id": null,
+      "requirement": "Comment your code, including the reading-to-duty-cycle conversion.",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Comments and code style can't be observed electrically.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    }
+  ],
+  "command_log": [
+    {
+      "t_ms": 0.067,
+      "dir": "tx",
+      "line": "PING"
+    },
+    {
+      "t_ms": 5.328,
+      "dir": "rx",
+      "line": "OK fw=\"0.1\" protocol=\"0.2\" pinmap=\"a62650fe\""
+    },
+    {
+      "t_ms": 5.396,
+      "dir": "note",
+      "line": "handshake: {'fw': '0.1', 'protocol': '0.2', 'pinmap': 'a62650fe'}"
+    },
+    {
+      "t_ms": 16656.408,
+      "dir": "tx",
+      "line": "DRIVE D2 RELEASE"
+    },
+    {
+      "t_ms": 16658.743,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16658.778,
+      "dir": "tx",
+      "line": "DAC A0 200"
+    },
+    {
+      "t_ms": 16660.675,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16660.706,
+      "dir": "tx",
+      "line": "RESET"
+    },
+    {
+      "t_ms": 16673.299,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16673.347,
+      "dir": "tx",
+      "line": "WAIT 1000"
+    },
+    {
+      "t_ms": 17676.202,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 17676.268,
+      "dir": "tx",
+      "line": "DAC A0 200"
+    },
+    {
+      "t_ms": 17678.712,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 17678.754,
+      "dir": "tx",
+      "line": "WAIT 50"
+    },
+    {
+      "t_ms": 17730.754,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 17730.815,
+      "dir": "tx",
+      "line": "FREQ D5 100"
+    },
+    {
+      "t_ms": 17837.642,
+      "dir": "rx",
+      "line": "OK frequency_hz=505.03 duty_pct=1.15 edge_count=51"
+    },
+    {
+      "t_ms": 17837.856,
+      "dir": "tx",
+      "line": "DAC A0 1000"
+    },
+    {
+      "t_ms": 17839.666,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 17839.692,
+      "dir": "tx",
+      "line": "WAIT 50"
+    },
+    {
+      "t_ms": 17891.83,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 17891.902,
+      "dir": "tx",
+      "line": "FREQ D5 100"
+    },
+    {
+      "t_ms": 17998.684,
+      "dir": "rx",
+      "line": "OK frequency_hz=505.233 duty_pct=7.45 edge_count=50"
+    },
+    {
+      "t_ms": 17998.848,
+      "dir": "tx",
+      "line": "DAC A0 1650"
+    },
+    {
+      "t_ms": 18000.673,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18000.701,
+      "dir": "tx",
+      "line": "WAIT 50"
+    },
+    {
+      "t_ms": 18052.792,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18052.855,
+      "dir": "tx",
+      "line": "FREQ D5 100"
+    },
+    {
+      "t_ms": 18159.709,
+      "dir": "rx",
+      "line": "OK frequency_hz=505.017 duty_pct=12.5 edge_count=50"
+    },
+    {
+      "t_ms": 18159.857,
+      "dir": "tx",
+      "line": "DAC A0 2500"
+    },
+    {
+      "t_ms": 18161.721,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18161.753,
+      "dir": "tx",
+      "line": "WAIT 50"
+    },
+    {
+      "t_ms": 18214.249,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18214.351,
+      "dir": "tx",
+      "line": "FREQ D5 100"
+    },
+    {
+      "t_ms": 18320.783,
+      "dir": "rx",
+      "line": "OK frequency_hz=505.01 duty_pct=18.91 edge_count=51"
+    },
+    {
+      "t_ms": 18320.919,
+      "dir": "tx",
+      "line": "DAC A0 3100"
+    },
+    {
+      "t_ms": 18322.847,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18322.882,
+      "dir": "tx",
+      "line": "WAIT 50"
+    },
+    {
+      "t_ms": 18374.749,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18374.806,
+      "dir": "tx",
+      "line": "FREQ D5 100"
+    },
+    {
+      "t_ms": 18481.688,
+      "dir": "rx",
+      "line": "OK frequency_hz=505.052 duty_pct=23.5 edge_count=51"
+    },
+    {
+      "t_ms": 18481.865,
+      "dir": "tx",
+      "line": "DAC A0 500"
+    },
+    {
+      "t_ms": 18483.688,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18483.709,
+      "dir": "tx",
+      "line": "WAIT 50"
+    },
+    {
+      "t_ms": 18535.885,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18535.947,
+      "dir": "tx",
+      "line": "FREQ D5 100"
+    },
+    {
+      "t_ms": 18642.737,
+      "dir": "rx",
+      "line": "OK frequency_hz=504.942 duty_pct=3.5 edge_count=50"
+    }
+  ],
+  "summary": {
+    "total": 12,
+    "PASS": 0,
+    "FAIL": 6,
+    "BORDERLINE": 0,
+    "ERROR": 0,
+    "NOT_GRADED": 6
+  },
+  "llm": null
+}

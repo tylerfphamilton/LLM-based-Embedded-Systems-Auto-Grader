@@ -1,0 +1,753 @@
+{
+  "report_version": "0.1",
+  "assignment": "thermostat_opus",
+  "plan_description": "Thermostat with hysteresis: the DAC drives the sensor voltage on A0. The plan checks that the fan LED on D13 turns on above 2.0 V, turns off below 1.5 V and keeps its state in between, and that each change prints exactly one FAN ON / FAN OFF line on Serial1 at 9600 baud within 100 ms.",
+  "plan_schema_version": "0.1",
+  "submission": "swapped_thresholds",
+  "started_at": "2026-12-02T22:54:00.139266+00:00",
+  "finished_at": "2026-12-02T22:54:21.741280+00:00",
+  "rig": {
+    "transport": "serial:COM5",
+    "flasher": "arduino-cli",
+    "profile": "nucleo-l476rg-draft"
+  },
+  "flash": {
+    "ok": true,
+    "stage": "done",
+    "student_fault": false,
+    "log": "Sketch uses 87704 bytes (8%) of program storage space. Maximum is 983040 bytes.\nGlobal variables use 44720 bytes (17%) of dynamic memory, leaving 217424 bytes for local variables. Maximum is 262144 bytes.\nDevice       : nRF52840-QIAA\nVersion      : Arduino Bootloader (SAM-BA extended) 2.0 [Arduino:IKXYZ]\nAddress      : 0x0\nPages        : 256\nPage Size    : 4096 bytes\nTotal Size   : 1024KB\nPlanes       : 1\nLock Regions : 0\nLocked       : none\nSecurity     : false\nErase flash\n\nDone in 0.000 seconds\nWrite 87712 bytes to flash (22 pages)\n\n[                              ] 0% (0/22 pages)\n[=                             ] 4% (1/22 pages)\n[==                            ] 9% (2/22 pages)\n[====                          ] 13% (3/22 pages)\n[=====                         ] 18% (4/22 pages)\n[======                        ] 22% (5/22 pages)\n[========                      ] 27% (6/22 pages)\n[=========                     ] 31% (7/22 pages)\n[==========                    ] 36% (8/22 pages)\n[============                  ] 40% (9/22 pages)\n[=============                 ] 45% (10/22 pages)\n[===============               ] 50% (11/22 pages)\n[================              ] 54% (12/22 pages)\n[=================             ] 59% (13/22 pages)\n[===================           ] 63% (14/22 pages)\n[====================          ] 68% (15/22 pages)\n[=====================         ] 72% (16/22 pages)\n[=======================       ] 77% (17/22 pages)\n[========================      ] 81% (18/22 pages)\n[=========================     ] 86% (19/22 pages)\n[===========================   ] 90% (20/22 pages)\n[============================  ] 95% (21/22 pages)\n[==============================] 100% (22/22 pages)\nDone in 3.654 seconds\nNew upload port: COM3 (serial)\n"
+  },
+  "params": {},
+  "assumptions": [
+    "Test voltages are 1300 mV (below 1.5 V), 1750 mV (between the thresholds) and 2200 mV (above 2.0 V), each at least 200 mV from a threshold, so the Nano's ADC error of up to about 1.2% does not matter.",
+    "The 100 ms limit is checked with a logic trace that starts when the voltage changes and lasts exactly 100 ms. The LED must have made its single change by the end of that window.",
+    "The serial window after each change is 1000 ms long. The line must arrive once, and nothing else may follow while the voltage holds steady.",
+    "Lines may end with \\r\\n (println) or just \\n.",
+    "The first DAC write (1000 mV) happens right after the 1000 ms boot wait. Anything the sketch prints during setup() before then cannot be seen.",
+    "The plan ends with A0 at 1000 mV, so the voltage is low when the next run resets the board."
+  ],
+  "rig_faults": [
+    "step 'mid_rise_off': the trace reported an edge at 510.252 ms, after its 500 ms window; the measuring board kept recording past the window, so this result may include it (firmware bug, D71)",
+    "step 'mid_fall_on': the trace reported an edge at 510.102 ms, after its 500 ms window; the measuring board kept recording past the window, so this result may include it (firmware bug, D71)"
+  ],
+  "rig_warnings": [],
+  "plan_warnings": [],
+  "checks": [
+    {
+      "id": "start_silent.byte_count",
+      "step_id": "start_silent",
+      "requirement": "Nothing is printed on Serial1 at start-up while the voltage stays low.",
+      "primitive": "uart_read",
+      "field": "byte_count",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "start_off.final_level",
+      "step_id": "start_off",
+      "requirement": "The fan LED on D13 is off after reset.",
+      "primitive": "logic_trace",
+      "field": "final_level",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "start_off.edge_count",
+      "step_id": "start_off",
+      "requirement": "The fan LED on D13 is off after reset.",
+      "primitive": "logic_trace",
+      "field": "edge_count",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "mid_rise_silent.byte_count",
+      "step_id": "mid_rise_silent",
+      "requirement": "Rising to 1.75 V (between the thresholds) from below prints nothing.",
+      "primitive": "uart_read",
+      "field": "byte_count",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 478,
+      "verdict": "FAIL",
+      "reason": "measured 478, but expected = 0",
+      "feedback": "The turn-on/turn-off conditions in loop() (sketch.ino:30 and :34) use LOW_V (1.5V) as the turn-on threshold and HIGH_V (2.0V) as the turn-off threshold, instead of the other way around. At a mid-band voltage like 1.75V this makes the fan state oscillate every loop iteration: v > LOW_V is true so it turns ON, then on the next pass v < HIGH_V is also true so it turns OFF, repeating indefinitely, which is why so many FAN ON/FAN OFF messages and edges are seen in the supposedly 'silent' middle band. Swap which threshold is used for the 'turn on' vs 'turn off' comparison so hysteresis only switches state when leaving the band from the correct side.",
+      "code_location": "swapped_thresholds.ino:30",
+      "cause_found": true,
+      "same_cause_as": null
+    },
+    {
+      "id": "mid_rise_off.final_level",
+      "step_id": "mid_rise_off",
+      "requirement": "Between 1.5 V and 2.0 V, coming from below, the fan stays off.",
+      "primitive": "logic_trace",
+      "field": "final_level",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "mid_rise_off.edge_count",
+      "step_id": "mid_rise_off",
+      "requirement": "Between 1.5 V and 2.0 V, coming from below, the fan stays off.",
+      "primitive": "logic_trace",
+      "field": "edge_count",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 66,
+      "verdict": "FAIL",
+      "reason": "measured 66, but expected = 0",
+      "feedback": "Same oscillation caused by the swapped LOW_V/HIGH_V comparisons in loop().",
+      "code_location": "swapped_thresholds.ino:30",
+      "cause_found": true,
+      "same_cause_as": "mid_rise_silent.byte_count"
+    },
+    {
+      "id": "on_msg.text",
+      "step_id": "on_msg",
+      "requirement": "Rising above 2.0 V prints FAN ON exactly once and nothing more.",
+      "primitive": "uart_read",
+      "field": "text",
+      "op": "matches",
+      "expected": "^FAN ON\\r?\\n$",
+      "expected_text": "matches /^FAN ON\\r?\\n$/",
+      "tolerance": null,
+      "measured": "AN OFF\r\nFAN ON\r\n",
+      "verdict": "FAIL",
+      "reason": "received \"AN OFF\\r\\nFAN ON\\r\\n\", but expected matches /^FAN ON\\r?\\n$/",
+      "feedback": "Because the fan keeps toggling in the mid band before the voltage ever reaches 2.0V, many extra FAN ON/FAN OFF lines are printed before the expected single 'FAN ON', so the captured text doesn't match the expected single-line pattern. This is a side effect of the same threshold-swap bug.",
+      "code_location": "swapped_thresholds.ino:30",
+      "cause_found": true,
+      "same_cause_as": "mid_rise_silent.byte_count"
+    },
+    {
+      "id": "on_msg.framing_errors",
+      "step_id": "on_msg",
+      "requirement": "Rising above 2.0 V prints FAN ON exactly once and nothing more.",
+      "primitive": "uart_read",
+      "field": "framing_errors",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "on_led.final_level",
+      "step_id": "on_led",
+      "requirement": "The fan LED turns on within 100 ms when the voltage rises above 2.0 V.",
+      "primitive": "logic_trace",
+      "field": "final_level",
+      "op": "eq",
+      "expected": 1,
+      "expected_text": "= 1",
+      "tolerance": null,
+      "measured": 1,
+      "verdict": "PASS",
+      "reason": "measured 1; expected = 1",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "on_led.edge_count",
+      "step_id": "on_led",
+      "requirement": "The fan LED turns on within 100 ms when the voltage rises above 2.0 V.",
+      "primitive": "logic_trace",
+      "field": "edge_count",
+      "op": "eq",
+      "expected": 1,
+      "expected_text": "= 1",
+      "tolerance": null,
+      "measured": 1,
+      "verdict": "PASS",
+      "reason": "measured 1; expected = 1",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "mid_fall_silent.byte_count",
+      "step_id": "mid_fall_silent",
+      "requirement": "Falling to 1.75 V (between the thresholds) from above prints nothing.",
+      "primitive": "uart_read",
+      "field": "byte_count",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 478,
+      "verdict": "FAIL",
+      "reason": "measured 478, but expected = 0",
+      "feedback": "Same oscillation caused by the swapped LOW_V/HIGH_V comparisons in loop(), now observed while descending through the mid band.",
+      "code_location": "swapped_thresholds.ino:34",
+      "cause_found": true,
+      "same_cause_as": "mid_rise_silent.byte_count"
+    },
+    {
+      "id": "mid_fall_on.final_level",
+      "step_id": "mid_fall_on",
+      "requirement": "Between 1.5 V and 2.0 V, coming from above, the fan stays on.",
+      "primitive": "logic_trace",
+      "field": "final_level",
+      "op": "eq",
+      "expected": 1,
+      "expected_text": "= 1",
+      "tolerance": null,
+      "measured": 1,
+      "verdict": "PASS",
+      "reason": "measured 1; expected = 1",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "mid_fall_on.edge_count",
+      "step_id": "mid_fall_on",
+      "requirement": "Between 1.5 V and 2.0 V, coming from above, the fan stays on.",
+      "primitive": "logic_trace",
+      "field": "edge_count",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 66,
+      "verdict": "FAIL",
+      "reason": "measured 66, but expected = 0",
+      "feedback": "Same oscillation caused by the swapped LOW_V/HIGH_V comparisons in loop().",
+      "code_location": "swapped_thresholds.ino:34",
+      "cause_found": true,
+      "same_cause_as": "mid_rise_silent.byte_count"
+    },
+    {
+      "id": "off_msg.text",
+      "step_id": "off_msg",
+      "requirement": "Falling below 1.5 V prints FAN OFF exactly once and nothing more.",
+      "primitive": "uart_read",
+      "field": "text",
+      "op": "matches",
+      "expected": "^FAN OFF\\r?\\n$",
+      "expected_text": "matches /^FAN OFF\\r?\\n$/",
+      "tolerance": null,
+      "measured": "\nFAN ON\r\nFAN OFF\r\n",
+      "verdict": "FAIL",
+      "reason": "received \"\\nFAN ON\\r\\nFAN OFF\\r\\n\", but expected matches /^FAN OFF\\r?\\n$/",
+      "feedback": "Extra FAN ON/FAN OFF toggling in the mid band (same threshold-swap bug) pollutes the capture before the expected single 'FAN OFF' line, so the text doesn't match the expected pattern.",
+      "code_location": "swapped_thresholds.ino:34",
+      "cause_found": true,
+      "same_cause_as": "mid_rise_silent.byte_count"
+    },
+    {
+      "id": "off_msg.framing_errors",
+      "step_id": "off_msg",
+      "requirement": "Falling below 1.5 V prints FAN OFF exactly once and nothing more.",
+      "primitive": "uart_read",
+      "field": "framing_errors",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "off_led.final_level",
+      "step_id": "off_led",
+      "requirement": "The fan LED turns off within 100 ms when the voltage falls below 1.5 V.",
+      "primitive": "logic_trace",
+      "field": "final_level",
+      "op": "eq",
+      "expected": 0,
+      "expected_text": "= 0",
+      "tolerance": null,
+      "measured": 0,
+      "verdict": "PASS",
+      "reason": "measured 0; expected = 0",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "off_led.edge_count",
+      "step_id": "off_led",
+      "requirement": "The fan LED turns off within 100 ms when the voltage falls below 1.5 V.",
+      "primitive": "logic_trace",
+      "field": "edge_count",
+      "op": "eq",
+      "expected": 1,
+      "expected_text": "= 1",
+      "tolerance": null,
+      "measured": 1,
+      "verdict": "PASS",
+      "reason": "measured 1; expected = 1",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.1",
+      "step_id": null,
+      "requirement": "Read A0 with analogRead() at the default 10-bit resolution and convert it to volts without a library.",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "How the reading is done cannot be seen on the pins. Only the resulting thresholds are tested.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.2",
+      "step_id": null,
+      "requirement": "Comment your code, including the thresholds and the conversion to volts.",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Code comments cannot be checked electrically.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    }
+  ],
+  "command_log": [
+    {
+      "t_ms": 0.032,
+      "dir": "tx",
+      "line": "PING"
+    },
+    {
+      "t_ms": 5.368,
+      "dir": "rx",
+      "line": "OK fw=\"0.1\" protocol=\"0.2\" pinmap=\"a62650fe\""
+    },
+    {
+      "t_ms": 5.428,
+      "dir": "note",
+      "line": "handshake: {'fw': '0.1', 'protocol': '0.2', 'pinmap': 'a62650fe'}"
+    },
+    {
+      "t_ms": 16481.674,
+      "dir": "tx",
+      "line": "DRIVE D2 RELEASE"
+    },
+    {
+      "t_ms": 16484.681,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16484.709,
+      "dir": "tx",
+      "line": "DAC A0 200"
+    },
+    {
+      "t_ms": 16486.731,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16486.753,
+      "dir": "tx",
+      "line": "RESET"
+    },
+    {
+      "t_ms": 16498.733,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 16498.767,
+      "dir": "tx",
+      "line": "WAIT 1000"
+    },
+    {
+      "t_ms": 17501.8,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 17501.906,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 500"
+    },
+    {
+      "t_ms": 17505.762,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 17505.807,
+      "dir": "tx",
+      "line": "ARM TRACE D13 500"
+    },
+    {
+      "t_ms": 17508.821,
+      "dir": "rx",
+      "line": "OK slot=1"
+    },
+    {
+      "t_ms": 17508.873,
+      "dir": "tx",
+      "line": "DAC A0 1000"
+    },
+    {
+      "t_ms": 17510.786,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 17510.823,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 18008.809,
+      "dir": "rx",
+      "line": "OK text=\"\" byte_count=0 framing_errors=0"
+    },
+    {
+      "t_ms": 18008.884,
+      "dir": "tx",
+      "line": "COLLECT 1"
+    },
+    {
+      "t_ms": 18013.82,
+      "dir": "rx",
+      "line": "OK edge_count=0 final_level=0 edges_ms=[]"
+    },
+    {
+      "t_ms": 18013.983,
+      "dir": "tx",
+      "line": "WAIT 100"
+    },
+    {
+      "t_ms": 18115.971,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18116.077,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 500"
+    },
+    {
+      "t_ms": 18119.817,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 18119.878,
+      "dir": "tx",
+      "line": "ARM TRACE D13 500"
+    },
+    {
+      "t_ms": 18122.811,
+      "dir": "rx",
+      "line": "OK slot=1"
+    },
+    {
+      "t_ms": 18122.844,
+      "dir": "tx",
+      "line": "DAC A0 1750"
+    },
+    {
+      "t_ms": 18124.791,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18124.827,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 18693.788,
+      "dir": "rx",
+      "line": "OK text=\"FAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFA\" byte_count=478 framing_errors=0"
+    },
+    {
+      "t_ms": 18694.04,
+      "dir": "tx",
+      "line": "COLLECT 1"
+    },
+    {
+      "t_ms": 18745.747,
+      "dir": "rx",
+      "line": "OK edge_count=66 final_level=0 edges_ms=[2.57,9.761,19.047,27.301,36.587,44.842,54.132,62.387,71.674,79.928,89.217,97.509,106.764,115.018,124.303,132.556,141.841,150.098,159.387,167.644,176.932,185.189,194.476,202.732,212.021,220.275,229.562,237.815,247.101,255.396,264.638,272.894,282.181,290.436,299.726,307.981,317.269,325.523,334.811,343.066,352.366,360.604,369.89,378.146,387.432,395.686,404.973,413.226,422.514,430.768,440.054,448.315,457.6,465.859,475.148,483.402,492.686,500.941,510.252,518.478,527.76,536.013,545.297,553.549,562.834,571.087]"
+    },
+    {
+      "t_ms": 18745.892,
+      "dir": "note",
+      "line": "step 'mid_rise_off': the trace reported an edge at 510.252 ms, after its 500 ms window; the measuring board kept recording past the window, so this result may include it (firmware bug, D71)"
+    },
+    {
+      "t_ms": 18745.999,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 1000"
+    },
+    {
+      "t_ms": 18749.779,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 18749.831,
+      "dir": "tx",
+      "line": "ARM TRACE D13 100"
+    },
+    {
+      "t_ms": 18752.79,
+      "dir": "rx",
+      "line": "OK slot=1"
+    },
+    {
+      "t_ms": 18752.821,
+      "dir": "tx",
+      "line": "DAC A0 2200"
+    },
+    {
+      "t_ms": 18754.809,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 18754.84,
+      "dir": "tx",
+      "line": "COLLECT 1"
+    },
+    {
+      "t_ms": 18856.824,
+      "dir": "rx",
+      "line": "OK edge_count=1 final_level=1 edges_ms=[3.402]"
+    },
+    {
+      "t_ms": 18856.92,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 19755.968,
+      "dir": "rx",
+      "line": "OK text=\"AN%20OFF%0D%0AFAN%20ON%0D%0A\" byte_count=16 framing_errors=0"
+    },
+    {
+      "t_ms": 19756.215,
+      "dir": "tx",
+      "line": "WAIT 100"
+    },
+    {
+      "t_ms": 19857.917,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 19857.995,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 500"
+    },
+    {
+      "t_ms": 19861.918,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 19861.966,
+      "dir": "tx",
+      "line": "ARM TRACE D13 500"
+    },
+    {
+      "t_ms": 19864.973,
+      "dir": "rx",
+      "line": "OK slot=1"
+    },
+    {
+      "t_ms": 19865.011,
+      "dir": "tx",
+      "line": "DAC A0 1750"
+    },
+    {
+      "t_ms": 19867.185,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 19867.252,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 20435.833,
+      "dir": "rx",
+      "line": "OK text=\"FAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFAN%20OFF%0D%0AFAN%20ON%0D%0AFA\" byte_count=478 framing_errors=0"
+    },
+    {
+      "t_ms": 20436.087,
+      "dir": "tx",
+      "line": "COLLECT 1"
+    },
+    {
+      "t_ms": 20486.828,
+      "dir": "rx",
+      "line": "OK edge_count=66 final_level=1 edges_ms=[2.64,10.918,19.167,28.455,36.7,45.979,54.23,63.512,71.763,81.042,89.291,98.57,106.821,116.1,124.348,133.625,141.873,151.155,159.409,168.688,176.94,186.22,194.468,203.749,212.001,221.282,229.528,238.808,247.058,256.354,264.592,273.875,282.131,291.414,299.668,308.952,317.225,326.493,334.745,344.03,352.299,361.566,369.82,379.105,387.355,396.636,404.887,414.181,422.42,431.707,439.959,449.246,457.493,466.776,475.027,484.306,492.555,501.839,510.102,519.374,527.625,536.911,545.18,554.447,562.701,571.987]"
+    },
+    {
+      "t_ms": 20486.998,
+      "dir": "note",
+      "line": "step 'mid_fall_on': the trace reported an edge at 510.102 ms, after its 500 ms window; the measuring board kept recording past the window, so this result may include it (firmware bug, D71)"
+    },
+    {
+      "t_ms": 20487.138,
+      "dir": "tx",
+      "line": "ARM UART 9600 READ 1000"
+    },
+    {
+      "t_ms": 20490.836,
+      "dir": "rx",
+      "line": "OK slot=0"
+    },
+    {
+      "t_ms": 20490.871,
+      "dir": "tx",
+      "line": "ARM TRACE D13 100"
+    },
+    {
+      "t_ms": 20493.842,
+      "dir": "rx",
+      "line": "OK slot=1"
+    },
+    {
+      "t_ms": 20493.873,
+      "dir": "tx",
+      "line": "DAC A0 1300"
+    },
+    {
+      "t_ms": 20495.811,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 20495.832,
+      "dir": "tx",
+      "line": "COLLECT 1"
+    },
+    {
+      "t_ms": 20598.385,
+      "dir": "rx",
+      "line": "OK edge_count=1 final_level=0 edges_ms=[4.344]"
+    },
+    {
+      "t_ms": 20598.496,
+      "dir": "tx",
+      "line": "COLLECT 0"
+    },
+    {
+      "t_ms": 21496.927,
+      "dir": "rx",
+      "line": "OK text=\"%0AFAN%20ON%0D%0AFAN%20OFF%0D%0A\" byte_count=18 framing_errors=0"
+    },
+    {
+      "t_ms": 21497.166,
+      "dir": "tx",
+      "line": "WAIT 100"
+    },
+    {
+      "t_ms": 21599.094,
+      "dir": "rx",
+      "line": "OK"
+    },
+    {
+      "t_ms": 21599.188,
+      "dir": "tx",
+      "line": "DAC A0 1000"
+    },
+    {
+      "t_ms": 21601.907,
+      "dir": "rx",
+      "line": "OK"
+    }
+  ],
+  "summary": {
+    "total": 19,
+    "PASS": 11,
+    "FAIL": 6,
+    "BORDERLINE": 0,
+    "ERROR": 0,
+    "NOT_GRADED": 2
+  },
+  "llm": {
+    "model": "claude-sonnet-5",
+    "prompt_version": "171e5c48",
+    "input_tokens": 5984,
+    "output_tokens": 1690,
+    "latency_s": 14.334,
+    "warnings": [],
+    "error": null
+  }
+}

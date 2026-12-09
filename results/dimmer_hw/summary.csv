@@ -1,0 +1,10 @@
+assignment,submission,ground_truth_faulty,fault,pass,fail,borderline,error,flagged,llm_input_tokens,llm_output_tokens,llm_latency_s,llm_cost_usd,elapsed_s
+analog_dimmer,assumes_12bit,true,assumes_12bit,4,4,0,0,true,,,,,18.5
+analog_dimmer,correct,false,,8,0,0,0,false,,,,,18.4
+analog_dimmer,correct_alt_style,false,,8,0,0,0,false,,,,,18.5
+analog_dimmer,int_division,true,int_division,0,8,0,0,true,,,,,18.5
+analog_dimmer,inverted,true,inverted,5,3,0,0,true,,,,,22.7
+analog_dimmer,on_off_only,true,on_off_only,0,8,0,0,true,,,,,22.2
+analog_dimmer,reads_once,true,reads_once,4,4,0,0,true,,,,,21.7
+analog_dimmer,wrong_input_pin,true,wrong_input_pin,4,4,0,0,true,,,,,21.8
+analog_dimmer,wrong_output_pin,true,wrong_output_pin,0,8,0,0,true,,,,,22.5

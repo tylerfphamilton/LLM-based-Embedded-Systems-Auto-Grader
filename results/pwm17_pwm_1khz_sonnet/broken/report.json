@@ -1,0 +1,172 @@
+{
+  "report_version": "0.1",
+  "assignment": "pwm_1khz_sonnet",
+  "plan_description": "Checks that D5 outputs a 1 kHz, 25 % duty square wave that starts on its own after reset.",
+  "plan_schema_version": "0.1",
+  "submission": "broken",
+  "started_at": "2026-12-03T00:47:38.119504+00:00",
+  "finished_at": "2026-12-03T00:47:45.024540+00:00",
+  "rig": {
+    "transport": "serial:COM5",
+    "flasher": "arduino-cli",
+    "profile": "nucleo-l476rg-draft"
+  },
+  "flash": {
+    "ok": false,
+    "stage": "compile",
+    "student_fault": true,
+    "log": "\n\u001b[92mUsed platform\u001b[0m     \u001b[92mVersion\u001b[0m \u001b[90mPath\u001b[0m\n\u001b[93marduino:mbed_nano\u001b[0m 4.6.0   \u001b[90mC:\\Users\\seanh\\AppData\\Local\\Arduino15\\packages\\arduino\\hardware\\mbed_nano\\4.6.0\u001b[0m\nC:\\Users\\seanh\\embedded_autograder\\LLM-based-Embedded-Systems-Auto-Grader\\benchmark\\pwm_1khz\\broken\\broken.ino:13:1: error: expected ',' or ';' before 'void'\n void setup() {\n ^~~~\nError during build: exit status 1\n"
+  },
+  "params": {},
+  "assumptions": [
+    "Frequency tolerance of 2 % is the default since the handout gives none.",
+    "Duty cycle tolerance of 1 percentage point is the default since the handout gives none.",
+    "Edge count of 98 to 102 in 100 ms allows for ±2 % frequency and window alignment."
+  ],
+  "rig_faults": [],
+  "rig_warnings": [],
+  "plan_warnings": [],
+  "checks": [
+    {
+      "id": "freq_duty.frequency_hz",
+      "step_id": "freq_duty",
+      "requirement": "D5 outputs 1 kHz with 25 % duty cycle, started on its own after reset",
+      "primitive": "freq_duty",
+      "field": "frequency_hz",
+      "op": "approx",
+      "expected": 1000.0,
+      "expected_text": "≈ 1000 Hz ± 2%",
+      "tolerance": {
+        "tol_pct": 2.0
+      },
+      "measured": null,
+      "verdict": "FAIL",
+      "reason": "the sketch did not compile",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "freq_duty.duty_pct",
+      "step_id": "freq_duty",
+      "requirement": "D5 outputs 1 kHz with 25 % duty cycle, started on its own after reset",
+      "primitive": "freq_duty",
+      "field": "duty_pct",
+      "op": "approx",
+      "expected": 25.0,
+      "expected_text": "≈ 25% ± 1 pt",
+      "tolerance": {
+        "tol_abs": 1.0
+      },
+      "measured": null,
+      "verdict": "FAIL",
+      "reason": "the sketch did not compile",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "edges.edge_count",
+      "step_id": "edges",
+      "requirement": "The signal is stable: about 100 rising edges in 100 ms",
+      "primitive": "freq_duty",
+      "field": "edge_count",
+      "op": "in_range",
+      "expected": [
+        98.0,
+        102.0
+      ],
+      "expected_text": "98 – 102",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "FAIL",
+      "reason": "the sketch did not compile",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.1",
+      "step_id": null,
+      "requirement": "Use a hardware timer / PWM peripheral (no delay() loops or analogWrite())",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Cannot be observed electrically; checked by TAs at review.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.2",
+      "step_id": null,
+      "requirement": "Comment the register values and explain how they were computed",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Code comments are not observable on the pins.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.3",
+      "step_id": null,
+      "requirement": "No serial input or button press is needed",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Covered indirectly: the measurement runs after reset with no stimulus.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    }
+  ],
+  "command_log": [
+    {
+      "t_ms": 0.037,
+      "dir": "tx",
+      "line": "PING"
+    },
+    {
+      "t_ms": 5.076,
+      "dir": "rx",
+      "line": "OK fw=\"0.1\" protocol=\"0.2\" pinmap=\"a62650fe\""
+    },
+    {
+      "t_ms": 5.124,
+      "dir": "note",
+      "line": "handshake: {'fw': '0.1', 'protocol': '0.2', 'pinmap': 'a62650fe'}"
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "PASS": 0,
+    "FAIL": 3,
+    "BORDERLINE": 0,
+    "ERROR": 0,
+    "NOT_GRADED": 3
+  },
+  "llm": null
+}

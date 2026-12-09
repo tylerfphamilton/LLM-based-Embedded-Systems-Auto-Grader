@@ -1,0 +1,38 @@
+{
+  "handout": "handouts/analog_dimmer.md",
+  "handout_sha256": "88c79dac380cb0691380aecd3ae06f28460e032617c2ae8fd0d992a50e11b59a",
+  "board": "Arduino Nano 33 BLE Sense, Arduino mbed core",
+  "model": "claude-sonnet-5",
+  "prompt_version": "c6d349bd",
+  "attempts": 1,
+  "tokens": {
+    "input": 1667,
+    "output": 620
+  },
+  "latency_s": 6.633,
+  "cost_usd": 0.009534,
+  "requirements": [
+    {
+      "id": "analog_read_a0",
+      "requirement": "The sketch reads the potentiometer voltage on pin A0 using analogRead() at the default 10-bit resolution (values 0-1023)."
+    },
+    {
+      "id": "pwm_output_d5",
+      "requirement": "The sketch sets the LED brightness on pin D5 using analogWrite() with an 8-bit value (0-255)."
+    },
+    {
+      "id": "duty_cycle_proportional",
+      "requirement": "The PWM duty cycle on D5 is linearly proportional to the voltage on A0, such that 0 V produces 0% duty cycle, 3.3 V produces 100% duty cycle, and the duty cycle at any voltage in between is within ±3 percentage points of the linear relationship (for example about 50% at 1.65 V)."
+    },
+    {
+      "id": "response_time",
+      "requirement": "When the voltage on A0 changes, the PWM duty cycle on D5 updates to follow the new value within 50 ms."
+    },
+    {
+      "id": "no_serial_output",
+      "requirement": "The sketch does not produce any serial output."
+    }
+  ],
+  "errors": [],
+  "reused_from": "out/code_dimmer/requirements.json"
+}

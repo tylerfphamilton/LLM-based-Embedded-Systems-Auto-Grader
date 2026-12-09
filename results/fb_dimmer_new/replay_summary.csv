@@ -1,0 +1,5 @@
+id,fault,failed_checks,possible_causes,same_cause_as,input_tokens,output_tokens,latency_s,cost_usd,llm_error
+submission_01,slew_limited_fade,3,0,2,3052,1298,14.4,0.0191,
+submission_02,internal_2v4_reference,5,0,4,3062,2726,28.5,0.0334,
+submission_03,boot_offset_calibration,6,0,5,3353,3430,35.9,0.041,
+submission_04,pullup_on_adc_input,4,0,3,2947,1208,12.1,0.018,

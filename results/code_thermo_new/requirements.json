@@ -1,0 +1,66 @@
+{
+  "handout": "handouts/thermostat.md",
+  "handout_sha256": "b4dd18c22fabc12e4aac22da899901fa07b553b01988c95fadbf31d2273e14e0",
+  "board": "Arduino Nano 33 BLE Sense, Arduino mbed core",
+  "model": "claude-sonnet-5",
+  "prompt_version": "c6d349bd",
+  "attempts": 1,
+  "tokens": {
+    "input": 1773,
+    "output": 1061
+  },
+  "latency_s": 8.988,
+  "cost_usd": 0.014156,
+  "requirements": [
+    {
+      "id": "analog_read_a0",
+      "requirement": "The sketch reads the temperature sensor on pin A0 using analogRead() at the default 10-bit resolution (0-1023 over 0-3.3 V) and converts the reading to a voltage using 3.3 V as the reference, without using a library."
+    },
+    {
+      "id": "fan_off_after_reset",
+      "requirement": "Immediately after reset, the fan output on pin D13 is off (LOW)."
+    },
+    {
+      "id": "fan_on_above_threshold",
+      "requirement": "The fan output on pin D13 turns on (HIGH) when the A0 voltage rises above 2.0 V."
+    },
+    {
+      "id": "fan_off_below_threshold",
+      "requirement": "The fan output on pin D13 turns off (LOW) when the A0 voltage falls below 1.5 V."
+    },
+    {
+      "id": "hysteresis_band",
+      "requirement": "While the A0 voltage is between 1.5 V and 2.0 V, the fan output on pin D13 keeps its current state (stays off if it was off, stays on if it was on)."
+    },
+    {
+      "id": "serial1_port_baud",
+      "requirement": "All serial output is sent on Serial1 (pins D0/D1) at 9600 baud, not on the USB Serial port."
+    },
+    {
+      "id": "print_fan_on",
+      "requirement": "When the fan turns on, the sketch prints the line \"FAN ON\" on Serial1 exactly once for that change."
+    },
+    {
+      "id": "print_fan_off",
+      "requirement": "When the fan turns off, the sketch prints the line \"FAN OFF\" on Serial1 exactly once for that change."
+    },
+    {
+      "id": "no_startup_message",
+      "requirement": "The sketch prints no message on Serial1 at start-up."
+    },
+    {
+      "id": "no_message_on_no_change",
+      "requirement": "The sketch prints nothing on Serial1 while the fan state does not change."
+    },
+    {
+      "id": "response_within_100ms",
+      "requirement": "The LED state and the corresponding Serial1 message follow a change in the A0 voltage within 100 ms."
+    },
+    {
+      "id": "nonblocking_loop_reads",
+      "requirement": "The sketch keeps reading A0 repeatedly inside loop() without using long delay() calls that would block updates for more than 100 ms."
+    }
+  ],
+  "errors": [],
+  "reused_from": "out/code_thermo/requirements.json"
+}

@@ -1,0 +1,18 @@
+# Code-only grade: correct
+
+> Baseline: claude-sonnet-5 read the code only (no hardware, no measurement).
+
+| Requirement | Verdict | Reason |
+|---|---|---|
+| The sketch reads the temperature sensor on pin A0 using analogRead() at the default 10-bit resolution (0-1023 over 0-3.3 V) and converts the reading to a voltage using 3.3 V as the reference, without using a library. | PASS | analogRead(SENSOR\_PIN) reads A0 at default 10-bit resolution and the result is converted to volts using reading \* 3.3 / 1023.0, matching the 3.3 V reference; no library is used. (correct.ino:29-30) |
+| Immediately after reset, the fan output on pin D13 is off (LOW). | PASS | In setup(), digitalWrite(FAN\_PIN, LOW) sets the LED/fan off immediately after reset, and fanOn is initialized to false. (correct.ino:14,24) |
+| The fan output on pin D13 turns on (HIGH) when the A0 voltage rises above 2.0 V. | PASS | loop() checks \`if (!fanOn && volts \> ON\_VOLTS) setFan(true);\` where ON\_VOLTS is 2.0, turning the fan on when voltage rises above 2.0 V. (correct.ino:32-33) |
+| The fan output on pin D13 turns off (LOW) when the A0 voltage falls below 1.5 V. | PASS | loop() checks \`else if (fanOn && volts \< OFF\_VOLTS) setFan(false);\` where OFF\_VOLTS is 1.5, turning the fan off when voltage falls below 1.5 V. (correct.ino:34-35) |
+| While the A0 voltage is between 1.5 V and 2.0 V, the fan output on pin D13 keeps its current state (stays off if it was off, stays on if it was on). | PASS | Between 1.5 V and 2.0 V neither the on-condition (volts \> 2.0) nor the off-condition (volts \< 1.5) is true, so setFan is not called and fanOn/the LED retain their current value. (correct.ino:32-36) |
+| All serial output is sent on Serial1 (pins D0/D1) at 9600 baud, not on the USB Serial port. | PASS | Serial1.begin(9600) is called in setup, and all output uses Serial1.println in setFan; the USB Serial object is never used. (correct.ino:25,19) |
+| When the fan turns on, the sketch prints the line "FAN ON" on Serial1 exactly once for that change. | PASS | setFan(true) is called exactly once per on-transition and prints "FAN ON" via Serial1.println(on ? "FAN ON" : "FAN OFF"). (correct.ino:19,33) |
+| When the fan turns off, the sketch prints the line "FAN OFF" on Serial1 exactly once for that change. | PASS | setFan(false) is called exactly once per off-transition and prints "FAN OFF" via the same Serial1.println line. (correct.ino:19,35) |
+| The sketch prints no message on Serial1 at start-up. | PASS | setup() only configures the pin and starts Serial1; it contains no Serial1 print calls, so no message is emitted at start-up. (correct.ino:22-26) |
+| The sketch prints nothing on Serial1 while the fan state does not change. | PASS | Serial1.println is only invoked inside setFan, which is only called from the two state-change branches in loop(); when volts stay in the hysteresis band or the state already matches, no print occurs. (correct.ino:32-36,16-20) |
+| The LED state and the corresponding Serial1 message follow a change in the A0 voltage within 100 ms. | PASS | loop() has no delay() or blocking waits; it reads A0, computes volts, and immediately calls setFan which updates the LED and prints the message in the same iteration, so updates follow a voltage change as fast as the loop can execute. (correct.ino:28-37) |
+| The sketch keeps reading A0 repeatedly inside loop() without using long delay() calls that would block updates for more than 100 ms. | PASS | loop() repeatedly calls analogRead(SENSOR\_PIN) every iteration with no delay() calls anywhere in the sketch, so reads are not blocked. (correct.ino:28-37) |

@@ -1,0 +1,170 @@
+{
+  "report_version": "0.1",
+  "assignment": "pwm_1khz_opus",
+  "plan_description": "Checks that a 1 kHz, 25 % duty square wave appears on D5 by itself after reset, without any serial input or button press.",
+  "plan_schema_version": "0.1",
+  "submission": "broken",
+  "started_at": "2026-12-03T00:39:28.630254+00:00",
+  "finished_at": "2026-12-03T00:39:35.736037+00:00",
+  "rig": {
+    "transport": "serial:COM5",
+    "flasher": "arduino-cli",
+    "profile": "nucleo-l476rg-draft"
+  },
+  "flash": {
+    "ok": false,
+    "stage": "compile",
+    "student_fault": true,
+    "log": "\n\u001b[92mUsed platform\u001b[0m     \u001b[92mVersion\u001b[0m \u001b[90mPath\u001b[0m\n\u001b[93marduino:mbed_nano\u001b[0m 4.6.0   \u001b[90mC:\\Users\\seanh\\AppData\\Local\\Arduino15\\packages\\arduino\\hardware\\mbed_nano\\4.6.0\u001b[0m\nC:\\Users\\seanh\\embedded_autograder\\LLM-based-Embedded-Systems-Auto-Grader\\benchmark\\pwm_1khz\\broken\\broken.ino:13:1: error: expected ',' or ';' before 'void'\n void setup() {\n ^~~~\nError during build: exit status 1\n"
+  },
+  "params": {},
+  "assumptions": [
+    "The handout gives no frequency tolerance, so the default of ±2 % is used (980–1020 Hz).",
+    "The handout gives no duty-cycle tolerance, so the default of ±1 percentage point is used (24–26 %).",
+    "Measuring starts 1000 ms after reset because the Nano needs about 0.5 s to boot before setup() runs. 'Shortly after reset' is read as within that time.",
+    "A 200 ms window (about 200 periods) is long enough to average the frequency and duty cycle."
+  ],
+  "rig_faults": [],
+  "rig_warnings": [],
+  "plan_warnings": [],
+  "checks": [
+    {
+      "id": "starts.frequency_hz",
+      "step_id": "starts",
+      "requirement": "After reset, a signal appears on D5 by itself, without any serial input or button press.",
+      "primitive": "freq_duty",
+      "field": "frequency_hz",
+      "op": "not_null",
+      "expected": null,
+      "expected_text": "any value (not null)",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "FAIL",
+      "reason": "the sketch did not compile",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "pwm.frequency_hz",
+      "step_id": "pwm",
+      "requirement": "The signal on D5 has a frequency of 1 kHz and a duty cycle of 25 %.",
+      "primitive": "freq_duty",
+      "field": "frequency_hz",
+      "op": "approx",
+      "expected": 1000.0,
+      "expected_text": "≈ 1000 Hz ± 2%",
+      "tolerance": {
+        "tol_pct": 2.0
+      },
+      "measured": null,
+      "verdict": "FAIL",
+      "reason": "the sketch did not compile",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "pwm.duty_pct",
+      "step_id": "pwm",
+      "requirement": "The signal on D5 has a frequency of 1 kHz and a duty cycle of 25 %.",
+      "primitive": "freq_duty",
+      "field": "duty_pct",
+      "op": "approx",
+      "expected": 25.0,
+      "expected_text": "≈ 25% ± 1 pt",
+      "tolerance": {
+        "tol_abs": 1.0
+      },
+      "measured": null,
+      "verdict": "FAIL",
+      "reason": "the sketch did not compile",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.1",
+      "step_id": null,
+      "requirement": "Use one of the nRF52840's hardware timers / PWM peripherals, not loop()-based toggling with delay()/delayMicroseconds() or analogWrite().",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "The pin shows the same signal whichever way it is made, so this is checked at the TA code review.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.2",
+      "step_id": null,
+      "requirement": "Comment the register values or constants you chose and explain how you computed them.",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "Comments and code style can't be seen on the pins. They are checked at the TA review.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    },
+    {
+      "id": "not_graded.3",
+      "step_id": null,
+      "requirement": "Submit a single sketch folder with the .ino file and any .cpp/.h files it uses.",
+      "primitive": null,
+      "field": null,
+      "op": null,
+      "expected": null,
+      "expected_text": "",
+      "tolerance": null,
+      "measured": null,
+      "verdict": "NOT_GRADED",
+      "reason": "This is about how you hand in the files, which the test rig can't measure.",
+      "feedback": null,
+      "code_location": null,
+      "cause_found": null,
+      "same_cause_as": null
+    }
+  ],
+  "command_log": [
+    {
+      "t_ms": 0.044,
+      "dir": "tx",
+      "line": "PING"
+    },
+    {
+      "t_ms": 5.559,
+      "dir": "rx",
+      "line": "OK fw=\"0.1\" protocol=\"0.2\" pinmap=\"a62650fe\""
+    },
+    {
+      "t_ms": 5.624,
+      "dir": "note",
+      "line": "handshake: {'fw': '0.1', 'protocol': '0.2', 'pinmap': 'a62650fe'}"
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "PASS": 0,
+    "FAIL": 3,
+    "BORDERLINE": 0,
+    "ERROR": 0,
+    "NOT_GRADED": 3
+  },
+  "llm": null
+}
