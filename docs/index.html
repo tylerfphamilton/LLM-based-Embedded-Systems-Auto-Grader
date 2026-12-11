@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embedded Autograder · Final Report (M202A Project 9)</title>
+<meta name="description" content="Final report: an autograder for embedded systems assignments where an LLM drafts the hardware test plan and explains failures, and a separate measuring board does the testing.">
+<style>
+:root {
+  --navy: #13233F;
+  --navy-2: #2A4A78;
+  --ink: #1A2232;
+  --muted: #5A6477;
+  --line: #DCE0E7;
+  --tint: #EDF1F7;
+  --cream: #FCF3E2;
+  --amber: #A86500;
+  --gold: #F6A839;
+  --on-navy: #C8D1E0;
+  --white: #FFFFFF;
+  --pass: #2E7D4F;
+  --fail: #B23A2E;
+  --radius: 8px;
+  --maxw: 1040px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--ink);
+  font: 16px/1.6 Arial, "Helvetica Neue", Helvetica, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+a { color: var(--navy-2); }
+a:hover { color: var(--amber); }
+code, pre { font-family: "Courier New", Consolas, monospace; }
+code { background: var(--tint); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+img { max-width: 100%; height: auto; display: block; }
+.wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 16px; }
+
+/* ---------- hero ---------- */
+.hero { background: var(--navy); color: var(--white); padding: 56px 0 0; position: relative; overflow: hidden; }
+.hero .kicker { color: var(--gold); font-weight: bold; letter-spacing: 0.04em; font-size: 14px; text-transform: uppercase; }
+.hero h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.1; margin: 10px 0 12px; }
+.hero .sub { color: var(--on-navy); font-size: clamp(17px, 2.4vw, 21px); margin: 0 0 22px; max-width: 760px; }
+.hero .meta { color: var(--white); font-weight: bold; margin: 0; }
+.hero .meta span { color: var(--on-navy); font-weight: normal; }
+.hero .links { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 0; }
+.btn { display: inline-block; padding: 9px 16px; border-radius: 6px; font-weight: bold; font-size: 15px; text-decoration: none; }
+.btn-gold { background: var(--gold); color: var(--navy); }
+.btn-gold:hover { background: #FFC46A; color: var(--navy); }
+.btn-ghost { border: 1px solid var(--on-navy); color: var(--white); }
+.btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+.wave { display: block; width: 100%; height: 70px; margin-top: 36px; }
+
+/* ---------- nav ---------- */
+nav.toc { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,0.97); border-bottom: 1px solid var(--line); }
+nav.toc ul { list-style: none; margin: 0 auto; padding: 0 16px; max-width: var(--maxw); display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+nav.toc ul::-webkit-scrollbar { display: none; }
+nav.toc a { display: block; padding: 14px 10px; white-space: nowrap; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: bold; }
+nav.toc a:hover { color: var(--navy); }
+
+/* ---------- sections ---------- */
+section { padding: 52px 0 8px; }
+section + section { border-top: 1px solid var(--line); }
+.num { color: var(--amber); font-weight: bold; font-size: 14px; letter-spacing: 0.04em; }
+h2 { font-size: clamp(26px, 4vw, 32px); line-height: 1.2; color: var(--navy); margin: 4px 0 18px; }
+h3 { font-size: 20px; color: var(--navy); margin: 34px 0 10px; }
+h4 { font-size: 16px; color: var(--navy); margin: 0 0 6px; }
+p { margin: 0 0 14px; }
+.lead { font-size: 18px; max-width: 820px; }
+.note { color: var(--muted); font-size: 14px; font-style: italic; }
+ul.tight { margin: 0 0 14px; padding-left: 20px; }
+ul.tight li { margin: 3px 0; }
+
+/* ---------- blocks ---------- */
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card { background: var(--tint); border-radius: var(--radius); padding: 18px 20px; }
+.card.cream { background: var(--cream); }
+.card.navy { background: var(--navy); color: var(--white); }
+.card.navy h4 { color: var(--gold); }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.card ul { padding-left: 18px; margin: 6px 0 0; }
+.card li { margin: 3px 0; }
+.badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--amber); color: var(--white); font-weight: bold; font-size: 14px; margin-right: 10px; flex: none; }
+.card-h { display: flex; align-items: center; margin-bottom: 8px; }
+.card-h h4 { margin: 0; }
+.callout { border-radius: var(--radius); padding: 16px 20px; margin: 18px 0; }
+.callout.cream { background: var(--cream); }
+.callout.navy { background: var(--navy); color: var(--white); }
+.callout.navy strong { color: var(--gold); }
+.callout strong.label { color: var(--amber); }
+.question { background: var(--navy); color: var(--white); border-radius: var(--radius); padding: 20px 24px; font-size: clamp(18px, 2.6vw, 22px); font-weight: bold; line-height: 1.35; margin: 6px 0 20px; }
+
+/* stats */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 22px 0 8px; }
+.stat { background: var(--tint); border-radius: var(--radius); padding: 16px 18px; }
+.stat b { display: block; font-size: clamp(26px, 4vw, 34px); color: var(--navy); line-height: 1.1; }
+.stat.gold b { color: var(--amber); }
+.stat span { color: var(--muted); font-size: 14px; line-height: 1.35; display: block; margin-top: 6px; }
+.hero .stats { margin-top: 30px; }
+.hero .stat { background: rgba(255,255,255,0.07); }
+.hero .stat b { color: var(--gold); }
+.hero .stat span { color: var(--on-navy); }
+
+/* tables */
+.tbl { overflow-x: auto; margin: 10px 0 8px; border-radius: var(--radius); border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { background: var(--navy); color: var(--white); font-size: 14px; white-space: nowrap; }
+tbody tr:nth-child(even) td { background: #F7F9FC; }
+tbody tr:last-child td { border-bottom: none; }
+tr.total td { background: var(--tint) !important; font-weight: bold; }
+td.c, th.c { text-align: center; }
+td.lead-col { font-weight: bold; white-space: nowrap; }
+tr.hl td { background: var(--cream) !important; }
+.tbl-caption { color: var(--muted); font-size: 14px; margin: 4px 0 16px; }
+
+/* flows */
+.flow { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; margin: 12px 0 18px; }
+.step { flex: 1 1 150px; background: var(--tint); border-radius: var(--radius); padding: 12px 14px; text-align: center; }
+.step.dark { background: var(--navy); color: var(--white); }
+.step b { display: block; color: var(--navy); }
+.step.dark b { color: var(--gold); }
+.step small { color: var(--muted); font-size: 13px; line-height: 1.3; display: block; margin-top: 3px; }
+.step.dark small { color: var(--on-navy); }
+.arrow { align-self: center; color: var(--amber); font-weight: bold; font-size: 20px; }
+.verdicts { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 0; }
+.v { font-size: 12px; font-weight: bold; color: var(--white); padding: 3px 9px; border-radius: 4px; }
+.v.pass { background: var(--pass); } .v.fail { background: var(--fail); } .v.bord { background: var(--amber); } .v.err { background: var(--muted); }
+
+/* code */
+pre.term { background: var(--navy); color: #E7ECF4; border-radius: var(--radius); padding: 16px 18px; overflow-x: auto; font-size: 14px; line-height: 1.5; margin: 10px 0 16px; }
+pre.term .c { color: #8E9BB3; }
+pre.term .r { color: var(--gold); }
+
+/* figures */
+figure { margin: 14px 0 22px; }
+figure.frame img { border: 1px solid var(--line); border-radius: var(--radius); }
+figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.chart { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 10px 8px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; gap: 18px; justify-content: center; font-size: 14px; color: var(--muted); margin: 4px 0 4px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+.video { position: relative; aspect-ratio: 16 / 9; background: var(--navy); border-radius: var(--radius); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--on-navy); text-align: center; padding: 16px; }
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+.feedback-ex { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; font-size: 15px; }
+.feedback-ex .x { color: var(--fail); font-weight: bold; }
+
+.people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.refs { padding-left: 22px; }
+.refs li { margin: 6px 0; }
+.milestone { border: 2px dashed var(--line); border-radius: var(--radius); padding: 16px 20px; color: var(--muted); }
+.milestone h4 { color: var(--muted); }
+
+footer { background: var(--navy); color: var(--on-navy); padding: 28px 0 36px; margin-top: 56px; font-size: 14px; }
+footer a { color: var(--gold); }
+
+@media (max-width: 860px) {
+  .g4, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .g2, .people { grid-template-columns: minmax(0, 1fr); }
+  .arrow { display: none; }
+  .step { flex-basis: 100%; }
+  section { padding-top: 40px; }
+  table { font-size: 14px; }
+  th, td { padding: 8px 9px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================================================================ HERO -->
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">ECE M202A · Fall 2026 · Project 9 · Final report</div>
+    <h1>Embedded Autograder</h1>
+    <p class="sub">LLM-planned, hardware-measured grading for embedded systems assignments.</p>
+    <p class="meta">Sean Hashem · Tyler Hamilton <span>· UCLA</span></p>
+    <div class="links">
+      <a class="btn btn-gold" href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader">GitHub repository</a>
+      <a class="btn btn-ghost" href="Slides/Project%209%20Embedded%20Autograder%20Final%20Presentation.pdf">Final slides (PDF)</a>
+      <a class="btn btn-ghost" href="#demo">Demo video</a>
+      <a class="btn btn-ghost" href="#reproduce">Reproduce</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>55/57</b><span>faulty sketches caught with LLM-written plans (ours: 56/57)</span></div>
+      <div class="stat"><b>1/33</b><span>correct sketches failed, caused by the student board's own clock</span></div>
+      <div class="stat"><b>53/55</b><span>LLM explanations named the real cause of the failure</span></div>
+      <div class="stat"><b>~20 s</b><span>per sketch to compile, flash and measure; plans cost cents, once</span></div>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+    <polyline fill="none" stroke="#F6A839" stroke-width="2.5"
+      points="0,55 40,55 40,20 70,20 70,55 150,55 150,20 180,20 180,55 260,55 260,20 290,20 290,55 370,55 370,20 400,20 400,55 480,55 480,20 510,20 510,55 590,55 590,20 620,20 620,55 700,55 700,20 730,20 730,55 810,55 810,20 840,20 840,55 920,55 920,20 950,20 950,55 1030,55 1030,20 1060,20 1060,55 1140,55 1140,20 1170,20 1170,55 1200,55"/>
+  </svg>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <ul>
+    <li><a href="#summary">Summary</a></li>
+    <li><a href="#motivation">Motivation</a></li>
+    <li><a href="#prior">Prior work</a></li>
+    <li><a href="#approach">Approach</a></li>
+    <li><a href="#evaluation">Evaluation</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#discussion">Discussion</a></li>
+    <li><a href="#conclusion">Conclusion</a></li>
+    <li><a href="#team">Team</a></li>
+    <li><a href="#references">References</a></li>
+    <li><a href="#reproduce">Reproduce</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<!-- ================================================================ SUMMARY -->
+<section id="summary">
+  <div class="wrap">
+    <div class="num">SUMMARY</div>
+    <h2>In plain language</h2>
+    <p class="lead">Embedded systems labs are still graded by hand: a TA flashes each student's
+    board, presses buttons and watches LEDs or a scope. We built a grader that does this
+    automatically. A second microcontroller is wired to the student's board and measures what
+    it actually does: frequencies, reaction times, voltages and serial messages. An LLM reads
+    the assignment handout and writes the test plan, and when a sketch fails it explains why,
+    using the student's code and the measured values. The pass/fail decision itself is always
+    made by plain code comparing measurements with the plan, never by the LLM.</p>
+    <p>We tested it on five assignments and 90 labelled sketches (57 with injected bugs, 33
+    correct). Plans written by Claude caught as many bugs as our own hand-written plans, give
+    or take one. The hardware graders failed only one correct sketch, because that board's
+    clock runs about 1.2% fast. An LLM that only reads the code did worse on both counts.</p>
+  </div>
+</section>
+
+<!-- ================================================================ MOTIVATION -->
+<section id="motivation">
+  <div class="wrap">
+    <div class="num">01 · PROBLEM AND MOTIVATION</div>
+    <h2>Why embedded labs are hard to grade</h2>
+    <div class="grid g3">
+      <div class="card">
+        <div class="card-h"><span class="badge">1</span><h4>Grading is manual</h4></div>
+        <ul><li>TAs flash every board, press buttons and watch LEDs or a scope.</li>
+        <li>Slow, and two TAs can grade the same sketch differently.</li></ul>
+      </div>
+      <div class="card">
+        <div class="card-h"><span class="badge">2</span><h4>Software autograders don't fit</h4></div>
+        <ul><li>Correctness is timing, voltages and serial traffic on real pins.</li>
+        <li>Unit tests and code reading can't see a 1% clock error or a bouncing button.</li></ul>
+      </div>
+      <div class="card">
+        <div class="card-h"><span class="badge">3</span><h4>Students get little feedback</h4></div>
+        <ul><li>A score without a reason.</li>
+        <li>Explaining every failure takes TA time a large class doesn't have.</li></ul>
+      </div>
+    </div>
+    <div class="callout cream">
+      <strong class="label">Example.</strong> A student writes a button-toggle sketch: press the
+      button, the LED turns on and it prints <code>ON</code>. But when the button is released and
+      its contacts bounce, the LED flips again. The code looks reasonable and a quick
+      press-and-watch passes it; only timing the edges on the pins shows the second toggle.
+    </div>
+    <div class="callout navy"><strong>Goal:</strong> let a machine do the measuring, the grading
+    and an explanation of each failure, so TAs only review what's left.</div>
+  </div>
+</section>
+
+<!-- ================================================================ PRIOR WORK -->
+<section id="prior">
+  <div class="wrap">
+    <div class="num">02 · PRIOR WORK AND OUR CONTRIBUTION</div>
+    <h2>What exists, and what we add</h2>
+    <div class="grid g2">
+      <div>
+        <ul class="tight">
+          <li><strong>Current practice:</strong> TAs grade embedded labs by hand.</li>
+          <li><strong>Hardware autograders:</strong> MicroGrader [1] runs the grader on a laptop
+          and talks to the microcontroller over a custom protocol; EmbedInsight [2] is similar.
+          Both test real boards against staff-written solutions or specifications.</li>
+          <li><strong>Software autograders</strong> now pair unit tests with LLM explanations [3],
+          and LLMs can draft test suites for CS1 programming problems [4].</li>
+        </ul>
+      </div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th></th><th>MicroGrader [1]</th><th>Ours</th></tr></thead>
+          <tbody>
+            <tr><td class="lead-col">Tests come from</td><td>Staff reference solution</td><td>Handout text (the LLM drafts the plan)</td></tr>
+            <tr><td class="lead-col">Inputs / outputs</td><td>Protocol to the device under test</td><td>Separate measuring board, µs edge timing</td></tr>
+            <tr><td class="lead-col">Requirements</td><td>Requirements data structure</td><td>JSON plan + rule validator</td></tr>
+            <tr><td class="lead-col">Student feedback</td><td>Test results</td><td><strong style="color:var(--amber)">LLM explanation from code + measured values</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="callout cream"><strong class="label">Our contribution:</strong> the LLM drafts the
+    hardware test plan from the handout and explains each failure from the code and the
+    measured values, while plain code decides the grade. We found no autograder that grounds
+    LLM feedback in pin-level measurements.</div>
+
+    <h3>Design question and measures of success</h3>
+    <div class="question">Can an LLM and a separate measuring board plan, test, grade and give
+    feedback on embedded systems assignments?</div>
+    <div class="grid g2">
+      <div>
+        <h4>Measures of success</h4>
+        <ol class="tight">
+          <li><strong>Plan quality:</strong> LLM-written plans catch as many bugs as hand-written ones.</li>
+          <li><strong>Grading accuracy:</strong> faulty sketches caught and correct ones not failed, compared with an LLM that only reads the code.</li>
+          <li><strong>Cost and time:</strong> per graded sketch, and per plan.</li>
+          <li><strong>Feedback:</strong> the explanation names the real cause.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h4>Constraints and risks</h4>
+        <ul>
+          <li>LLM reliability and variation between plan runs</li>
+          <li>Measuring-board timing and accuracy</li>
+          <li>The student board's own tolerances (clock, analog rail)</li>
+          <li>Wiring between the two boards</li>
+        </ul>
+        <p style="margin-top:10px"><strong style="color:var(--amber)">Design rule:</strong> the LLM never decides PASS or FAIL.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ APPROACH -->
+<section id="approach">
+  <div class="wrap">
+    <div class="num">03 · TECHNICAL APPROACH</div>
+    <h2>Two boards, a host program, and an LLM at both ends</h2>
+    <figure>
+      <img src="assets/architecture.png" width="1600" height="574" alt="Architecture: the assignment handout goes to the LLM, which writes a JSON test plan on the laptop. The laptop flashes the student board (Arduino Nano) and asks the measuring board (STM32) for stimuli and measurements; PASS/FAIL is decided in plain code, and the LLM writes feedback for failures.">
+      <figcaption>System architecture. The LLM writes the plan once per assignment and explains failures; the measuring board applies stimuli and measures the student board; plain code on the laptop decides PASS / FAIL.</figcaption>
+    </figure>
+    <div class="grid g2">
+      <div class="card"><h4>Used as-is</h4><p>Zephyr RTOS and STM32 LL drivers, Arduino mbed core, arduino-cli, pyserial, pydantic, the Claude API.</p></div>
+      <div class="card cream"><h4 style="color:var(--amber)">Built by us for this course</h4><p>Measuring-board firmware and protocol, the grader CLI, plan validator, prompts, a simulated rig for tests, and 5 assignments with 90 labelled sketches.</p></div>
+    </div>
+
+    <h3>Hardware</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Board</th><th>Role</th><th>Details</th></tr></thead>
+      <tbody>
+        <tr><td class="lead-col">Arduino Nano 33 BLE Sense</td><td>Student board: runs the sketch under test</td><td>nRF52840; compiled and flashed with arduino-cli; student code is untouched (no grading library)</td></tr>
+        <tr><td class="lead-col">STM32 Nucleo-L476RG</td><td>Measuring board</td><td>Zephyr firmware; 80 MHz crystal-locked timer; 12-bit ADC, buffered DAC, UART; text protocol over the ST-Link USB port</td></tr>
+        <tr><td class="lead-col">Laptop</td><td>Host: the <code>grader</code> CLI</td><td>Python; talks to both boards over USB; calls the Claude API</td></tr>
+      </tbody>
+    </table></div>
+    <p>The boards are joined by a handful of jumper wires (six in the demo setup) plus a common
+    ground; which pins are wired depends on the assignment. Every wire on which the STM32 drives a Nano
+    pin has a 1 kΩ series resistor, so a sketch that wrongly sets that pin as an output can't
+    damage either board. A wiring guide is generated for every plan from the plan and the pin map.</p>
+
+    <h3>Host software (1/2): making a plan</h3>
+    <div class="flow">
+      <div class="step"><b>Handout</b><small>assignment text (Markdown)</small></div>
+      <div class="arrow">→</div>
+      <div class="step dark"><b>LLM drafts plan</b><small>Claude Opus 5.5, once per assignment</small></div>
+      <div class="arrow">→</div>
+      <div class="step dark"><b>Validator</b><small>schema + rig rules; errors fed back, up to 3 tries</small></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Plan + wiring guide</b><small>JSON plan, pin checklist</small></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h4>A plan is data, not code</h4><ul>
+        <li>Steps of stimuli (drive, bounce, UART send, DAC) and measurements (frequency/duty, edge delay, trace, UART read, ADC).</li>
+        <li>Every measurement has an expected value and a tolerance.</li>
+        <li>Per-student values such as <code>{{student_id}}</code> come from a roster.</li>
+        <li>New assignments need a new plan, not new code.</li></ul></div>
+      <div class="card"><h4>The validator catches what the rig can't do</h4><ul>
+        <li>More than 4 measurements armed at once.</li>
+        <li>Two pins sharing one edge-interrupt line.</li>
+        <li>DAC voltages outside 200–3100 mV.</li>
+        <li>A delay timed from a drive pin with no drive running.</li></ul></div>
+    </div>
+
+    <h3>Host software (2/2): grading and feedback</h3>
+    <div class="flow">
+      <div class="step"><b>Compile + flash</b><small>arduino-cli</small></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Reset rig</b><small>release pins, reset DAC, reset the Nano</small></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Run steps</b><small>arm measurements, then stimulate</small></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Compare</b><small>measured vs. tolerance</small>
+        <div class="verdicts" style="justify-content:center"><span class="v pass">PASS</span><span class="v fail">FAIL</span><span class="v bord">BORDERLINE</span><span class="v err">ERROR</span></div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h4>Verdicts are plain code</h4><ul>
+        <li>PASS / FAIL from the measured numbers and the plan's tolerances.</li>
+        <li>BORDERLINE when a value is within the rig's known measurement error of a limit.</li>
+        <li>Rig faults (timeouts, overruns, late edges) become ERROR, never FAIL.</li>
+        <li>The LLM never sees or changes the verdict.</li></ul></div>
+      <div class="card"><h4>LLM feedback on failing sketches</h4><ul>
+        <li>One independent Claude Sonnet 5 call per failing sketch, with the failed checks, the measurements and the code.</li>
+        <li>The student ID is redacted before the call.</li>
+        <li>Every value it quotes is checked against the measurements.</li>
+        <li>It says "possible causes" when the data can't pin down one cause.</li></ul></div>
+    </div>
+
+    <h3>Measuring-board firmware</h3>
+    <p>Zephyr RTOS on the STM32, with a line-based text protocol over USB: one command per line,
+    one reply.</p>
+    <div class="grid g2" style="align-items:start">
+      <div class="tbl" style="margin:0"><table>
+        <thead><tr><th>Type</th><th>Commands</th></tr></thead>
+        <tbody>
+          <tr><td class="lead-col">Control</td><td><b>PING</b> firmware version and pin-map hash match the host · <b>RESET</b>, <b>WAIT</b> reset the Nano; pause between steps</td></tr>
+          <tr><td class="lead-col">Stimuli</td><td><b>DRIVE</b> set, release or pulse a pin; <b>BOUNCE</b> = switch bounce · <b>UART SEND</b> bytes into the student's Serial1 · <b>DAC</b> a set voltage on the Nano's A0</td></tr>
+          <tr><td class="lead-col">Measure</td><td><b>FREQ</b> frequency + duty by timer input capture · <b>DELAY</b>, <b>TRACE</b> edges timestamped on one shared 32-bit timer · <b>UART READ</b> with per-byte framing checks · <b>ADC</b> 12-bit samples at 50 kHz via DMA</td></tr>
+        </tbody>
+      </table></div>
+      <div>
+        <h4>Key feature: ARM / COLLECT</h4>
+        <p style="font-size:15px">Every measurement is split into a start half and a finish half, so up
+        to 4 can run at once while a stimulus is applied:</p>
+<pre class="term"><span class="c"># 1 arm a delay measurement and a UART read</span>
+&gt; ARM DELAY D2 FALLING D13 ANY 100
+<span class="c">&lt; OK slot=0</span>
+&gt; ARM UART 9600 READ 200
+<span class="c">&lt; OK slot=1</span>
+<span class="c"># 2 drive a bouncy button press</span>
+&gt; DRIVE D2 BOUNCE 5 200 LOW
+<span class="c">&lt; OK</span>
+<span class="c"># 3 collect both results (values illustrative)</span>
+&gt; COLLECT 0
+<span class="r">&lt; OK delay_ms=3.412 to_edge_count=1</span>
+&gt; COLLECT 1
+<span class="r">&lt; OK text="ON%0D%0A" byte_count=4 framing_errors=0</span></pre>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat gold"><b>80 MHz</b><span>crystal-locked timer clock</span></div>
+      <div class="stat gold"><b>12.5 ns</b><span>timer tick (edges reported in µs)</span></div>
+      <div class="stat gold"><b>50 kHz</b><span>ADC sampling via DMA</span></div>
+      <div class="stat gold"><b>4</b><span>measurements armed at once</span></div>
+    </div>
+
+    <h3>Measuring-board accuracy</h3>
+    <p>Before trusting any verdict we checked that the rig measures correctly.</p>
+    <div class="grid g4">
+      <div class="card"><div class="card-h"><span class="badge">1</span><h4>Symptom</h4></div><p><b style="font-size:22px;color:var(--navy)">1010.7 Hz</b><br>A correct 1 kHz sketch read ~1% high, with the rig on its internal ±1% oscillator (HSI16).</p></div>
+      <div class="card"><div class="card-h"><span class="badge">2</span><h4>Fix the rig clock</h4></div><p><b style="font-size:22px;color:var(--navy)">32.768 kHz</b><br>STM32 clock moved to the MSI, locked to the board's crystal.</p></div>
+      <div class="card"><div class="card-h"><span class="badge">3</span><h4>Reading didn't move</h4></div><p><b style="font-size:22px;color:var(--navy)">1011.6 Hz</b><br>Still ~1012 Hz. Spread: ±0.2 Hz (0.02%) over three 1 s windows.</p></div>
+      <div class="card"><div class="card-h"><span class="badge">4</span><h4>Cross-check</h4></div><p><b style="font-size:22px;color:var(--navy)">1011–1012</b><br>Edges counted in exactly 1 s give the same answer, with no division.</p></div>
+    </div>
+    <div class="callout navy"><strong>Conclusion:</strong> the +1.2% is the Nano's own RC oscillator,
+    not our measurement. Duty is a ratio, so the clock error cancels: 25.0% in every trial. This
+    offset causes our one false fail (see Results). <em>Not yet done:</em> an independent
+    oscilloscope check, and delay / ADC checks against reference instruments.</div>
+
+    <h3>Important assumptions</h3>
+    <ul class="tight">
+      <li>Both boards run at 3.3 V and share a ground; every STM32-driven wire has a 1 kΩ series resistor.</li>
+      <li>The Nano needs about 0.5 s after reset before <code>setup()</code> runs, so every plan waits 1000 ms after reset.</li>
+      <li>The rig's own measurement error per quantity (e.g. 0.05% for frequency) is listed in <code>config/rig_profile.yaml</code>; it sets the BORDERLINE band.</li>
+      <li>The Nano's ADC reads up to ~1.2% high and its clock runs ~1.2% fast; plans test analog thresholds at least 100 mV away.</li>
+      <li>Handouts are mock course handouts written by us; only electrically observable behaviour is graded. Requirements about how code is written go to a "not graded" list for a TA.</li>
+    </ul>
+
+    <h3 id="demo">Using it: the grader CLI and demo</h3>
+    <div class="grid g2">
+      <div>
+<pre class="term"><span class="c"># once per assignment</span>
+$ grader make-plan --name button_toggle_demo \
+    --handout handouts/button_toggle.md
+<span class="c"># create the wiring guide</span>
+$ grader wiring --plan plans/button_toggle_demo.json
+<span class="c"># every batch of submissions</span>
+$ grader batch --plan plans/button_toggle_demo.json \
+    --submissions subs/ --rig serial --feedback llm</pre>
+        <div class="card"><h4>Every run writes</h4><ul>
+          <li><code>report.md</code> per sketch: each check, measured vs. expected, feedback</li>
+          <li><code>summary.csv</code>: verdicts, time, tokens and cost per sketch</li>
+          <li>The flash log and the raw LLM feedback, kept for review</li></ul></div>
+      </div>
+      <div>
+        <!-- DEMO VIDEO: replace this div with the embed, e.g.
+             <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Embedded Autograder demo" allowfullscreen></iframe></div>
+             or, for a Google Drive file: src="https://drive.google.com/file/d/FILE_ID/preview" -->
+        <div class="video"><iframe src="https://drive.google.com/file/d/1cUKqUI1KR3MJxuhbYaJVOqUrmAvD7Xfj/preview" title="Embedded Autograder demo video" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+        <p class="tbl-caption" style="text-align:center;margin-top:6px">Prerecorded demo of the grader on the rig. <a href="https://drive.google.com/file/d/1cUKqUI1KR3MJxuhbYaJVOqUrmAvD7Xfj/view">Open in Google Drive</a> if the player doesn't load.</p>
+        <figure style="margin-top:16px">
+          <img src="assets/wiring.jpg" width="709" height="945" alt="Photo of the rig: the STM32 Nucleo board and the Arduino Nano on a breadboard, joined by six jumper wires." style="max-height:420px;width:auto;margin:0 auto;border-radius:8px">
+          <figcaption style="text-align:center">The rig: 6 connections between the Nucleo (measuring board) and the Nano (student board).</figcaption>
+        </figure>
+      </div>
+    </div>
+    <h4 style="margin-top:8px">Example: one failed check in a student's report</h4>
+    <div class="feedback-ex">
+      <p><span class="x">✗ FAIL</span> <strong>The first press turns the LED on exactly once, within 100 ms, despite contact bounce.</strong> (<code>to_edge_count</code>)</p>
+      <ul class="tight" style="margin-bottom:0">
+        <li><strong>Why:</strong> measured 0, but expected = 1</li>
+        <li><strong>Feedback:</strong> The if-statement at line 24 has no braces, so only line 25 (<code>lastReading = reading;</code>) is conditional; line 26 (<code>lastBounce = millis();</code>) runs on every single loop iteration regardless of whether the reading changed. This means <code>millis() - lastBounce</code> is always close to 0, so the debounce condition at line 29 (<code>&gt;= debounceMs</code>) never becomes true, <code>buttonState</code> is never updated, and the LED never toggles. Add braces <code>{ }</code> around both statements so <code>lastBounce</code> is only reset when the raw reading actually changes.</li>
+        <li><strong>Where to look:</strong> <code>submission_04.ino:24</code></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ EVALUATION -->
+<section id="evaluation">
+  <div class="wrap">
+    <div class="num">04 · EVALUATION SETUP</div>
+    <h2>5 assignments, 90 sketches, 4 graders</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Assignment</th><th>Requirement</th><th>Rig uses</th><th class="c">Faulty</th><th class="c">Correct</th></tr></thead>
+      <tbody>
+        <tr><td class="lead-col">PWM 1 kHz</td><td>1 kHz, 25% duty from a hardware timer on D5</td><td>FREQ</td><td class="c">12</td><td class="c">5</td></tr>
+        <tr><td class="lead-col">Button toggle</td><td>Debounced toggle of D13, "ON"/"OFF" on Serial1</td><td>BOUNCE, DELAY, TRACE, UART</td><td class="c">15</td><td class="c">7</td></tr>
+        <tr><td class="lead-col">UART student ID</td><td>Answer <code>ID?</code> / <code>SUM?</code> / <code>HEX?</code> with your own ID</td><td>UART send / read</td><td class="c">8</td><td class="c">7</td></tr>
+        <tr><td class="lead-col">Analog dimmer</td><td>A0 voltage sets the PWM duty on D5 (±3 points)</td><td>DAC, FREQ</td><td class="c">11</td><td class="c">7</td></tr>
+        <tr><td class="lead-col">Thermostat</td><td>Fan on above 2.0 V, off below 1.5 V (hysteresis); report on Serial1</td><td>DAC, TRACE, UART</td><td class="c">11</td><td class="c">7</td></tr>
+        <tr class="total"><td>Total</td><td>90 sketches</td><td></td><td class="c">57</td><td class="c">33</td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>Faults</strong> range from visible in the code (wrong pin, wrong baud, USB
+    <code>Serial</code> instead of <code>Serial1</code>) to visible only when the sketch runs
+    (a prescaler off by 2, a 3.6 V full-scale assumption, a release bounce that toggles again).
+    Correct sketches include alternative coding styles. Ground truth sits in a labels file the
+    graders never see, and later sketches are named <code>submission_NN</code> so the name
+    gives nothing away.</p>
+
+    <h3>Graders compared</h3>
+    <div class="grid g4">
+      <div class="card"><h4>Hand plan</h4><p>Our own plan on the rig: the reference.</p></div>
+      <div class="card"><h4>Opus plan</h4><p>Claude Opus 5.5 drafts the plan from the handout; same rig.</p></div>
+      <div class="card"><h4>Sonnet plan</h4><p>Claude Sonnet 5.5 drafts the plan from the handout; same rig.</p></div>
+      <div class="card cream"><h4 style="color:var(--amber)">Code-only</h4><p>Claude Sonnet 5 reads the handout and code, with no hardware: PASS / FAIL / UNSURE per requirement.</p></div>
+    </div>
+
+    <h3>Metrics</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Metric</th><th>How it is measured</th></tr></thead>
+      <tbody>
+        <tr><td class="lead-col">Faulty caught</td><td>At least one FAIL on a faulty sketch (out of 57)</td></tr>
+        <tr><td class="lead-col">False fails</td><td>At least one FAIL on a correct sketch (out of 33)</td></tr>
+        <tr><td class="lead-col">Time and cost</td><td>Per graded sketch; plan cost is paid once per assignment</td></tr>
+        <tr><td class="lead-col">Feedback</td><td>Each explanation scored by hand against the known fault: right, right among possible causes, or wrong</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Experimental conditions</h3>
+    <ul class="tight">
+      <li>One rig (one Nano 33 BLE Sense, one Nucleo-L476RG), wired per assignment from the generated wiring guide; runs from November to December 2026.</li>
+      <li>Each plan was generated once per assignment and used unchanged for every sketch. Models: <code>claude-opus-5-5</code> and <code>claude-sonnet-5-5</code> for plans, <code>claude-sonnet-5</code> for feedback and the code-only grader.</li>
+      <li>The code-only grader reused one reviewed requirement list per assignment; the button assignment was graded twice to see run-to-run variation (reported as a range).</li>
+      <li>Feedback was scored on the failing sketches of the Opus-plan runs; the borderline PWM sketch (correct code) was excluded.</li>
+      <li>All runs behind the tables are in <a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader/tree/main/results"><code>results/</code></a>, listed in <code>results/runs.yaml</code>; <code>scripts/results_tables.py</code> regenerates every table.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================ RESULTS -->
+<section id="results">
+  <div class="wrap">
+    <div class="num">05 · RESULTS</div>
+    <h2>Plans, detection, cost and feedback</h2>
+
+    <h3>Overall</h3>
+    <div class="chart" role="img" aria-label="Bar chart. Faulty sketches caught: hand plan 98%, Opus plan 96%, Sonnet plan 96%, code-only 86%. Correct sketches passed: 97% for all three hardware graders, 91% for code-only.">
+      <svg viewBox="0 0 640 250" aria-hidden="true">
+        <g stroke="#DCE0E7" stroke-width="1">
+          <line x1="40" y1="30" x2="630" y2="30"/><line x1="40" y1="75" x2="630" y2="75"/>
+          <line x1="40" y1="120" x2="630" y2="120"/><line x1="40" y1="165" x2="630" y2="165"/>
+        </g>
+        <line x1="40" y1="210" x2="630" y2="210" stroke="#5A6477" stroke-width="1"/>
+        <g font-family="Arial, sans-serif" font-size="11" fill="#5A6477" text-anchor="end">
+          <text x="34" y="34">100%</text><text x="34" y="79">75%</text><text x="34" y="124">50%</text><text x="34" y="169">25%</text><text x="34" y="214">0%</text>
+        </g>
+        <!-- scale: 100% = 180 px, baseline y=210 -->
+        <g font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#1A2232">
+          <rect x="70"  y="33.2" width="54" height="176.8" fill="#13233F"/><text x="97"  y="27">98</text>
+          <rect x="128" y="35.4" width="54" height="174.6" fill="#F6A839"/><text x="155" y="29">97</text>
+          <rect x="217" y="36.3" width="54" height="173.7" fill="#13233F"/><text x="244" y="30">96</text>
+          <rect x="275" y="35.4" width="54" height="174.6" fill="#F6A839"/><text x="302" y="29">97</text>
+          <rect x="364" y="36.3" width="54" height="173.7" fill="#13233F"/><text x="391" y="30">96</text>
+          <rect x="422" y="35.4" width="54" height="174.6" fill="#F6A839"/><text x="449" y="29">97</text>
+          <rect x="511" y="55.2" width="54" height="154.8" fill="#13233F"/><text x="538" y="49">86</text>
+          <rect x="569" y="46.4" width="54" height="163.6" fill="#F6A839"/><text x="596" y="40">91</text>
+        </g>
+        <g font-family="Arial, sans-serif" font-size="13" fill="#1A2232" text-anchor="middle">
+          <text x="126" y="232">Hand plan</text><text x="273" y="232">Opus plan</text>
+          <text x="420" y="232">Sonnet plan</text><text x="567" y="232">Code-only</text>
+        </g>
+      </svg>
+      <div class="legend"><span><i style="background:#13233F"></i>Faulty sketches caught (of 57)</span><span><i style="background:#F6A839"></i>Correct sketches passed (of 33)</span></div>
+    </div>
+    <p class="tbl-caption">Code-only uses its lower button run (49/57). Percentages rounded.</p>
+
+    <div class="tbl"><table>
+      <thead><tr><th>Grader</th><th class="c">Faulty caught</th><th class="c">False fails</th><th class="c">s / sketch</th><th>LLM cost</th></tr></thead>
+      <tbody>
+        <tr><td class="lead-col">Hand plan</td><td class="c">56/57 (98%)</td><td class="c">1/33</td><td class="c">~20</td><td>$0</td></tr>
+        <tr><td class="lead-col">Opus plan</td><td class="c">55/57 (96%)</td><td class="c">1/33</td><td class="c">~20</td><td>$0.08–0.26 per plan, once</td></tr>
+        <tr><td class="lead-col">Sonnet plan</td><td class="c">55/57 (96%)</td><td class="c">1/33</td><td class="c">~20</td><td>$0.03–0.15 per plan, once</td></tr>
+        <tr class="hl"><td class="lead-col">Code-only</td><td class="c">49–50/57 (86–88%)</td><td class="c">3/33</td><td class="c">13–75</td><td>$0.02–0.07 per sketch</td></tr>
+        <tr><td class="lead-col">LLM feedback</td><td class="c">53/55 right</td><td class="c">—</td><td class="c">~14</td><td>~$0.02 per failing sketch</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Plan generation</h3>
+    <div class="grid g2">
+      <div>
+        <div class="tbl"><table>
+          <thead><tr><th>Requirements tested</th><th class="c">Hand</th><th class="c">Opus</th><th class="c">Sonnet</th></tr></thead>
+          <tbody>
+            <tr><td class="lead-col">PWM 1 kHz</td><td class="c">2</td><td class="c">3</td><td class="c">3</td></tr>
+            <tr><td class="lead-col">Button toggle</td><td class="c">9</td><td class="c">14</td><td class="c">12</td></tr>
+            <tr><td class="lead-col">UART student ID</td><td class="c">9</td><td class="c">11</td><td class="c">11</td></tr>
+            <tr><td class="lead-col">Analog dimmer</td><td class="c">4</td><td class="c">6</td><td class="c">4</td></tr>
+            <tr><td class="lead-col">Thermostat</td><td class="c">9</td><td class="c">11</td><td class="c">14</td></tr>
+            <tr class="total"><td>Total</td><td class="c">33</td><td class="c">45</td><td class="c">44</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tbl-caption">The number of requirements a plan tests doesn't necessarily indicate the quality of its coverage; it shows the LLM consistently writes more tests than we did.</p>
+        <div class="card"><h4>Plan cost, once per assignment</h4>
+          <p style="margin:0">Opus 5.5: $0.08–0.26 (average $0.13)<br>Sonnet 5.5: $0.03–0.15 (average $0.07)</p></div>
+      </div>
+      <div class="card">
+        <h4>Sonnet plan variability (button toggle)</h4>
+        <p><strong>Early drafts varied:</strong> Sonnet followed 0–2 of 5 rig rules and made 9–14
+        checks, even on the same prompt (even bounce counts, the button driven HIGH instead of
+        released, no bouncy release, no pull-up check). Opus needed less context for a solid plan.</p>
+        <p><strong>More rig context fixed it:</strong> with rules for odd bounce counts, releasing
+        (not driving) the button and a pull-up check in the prompt, Sonnet followed all 5 and made
+        12 checks.</p>
+        <p><strong>Learning curve:</strong> each new firmware feature needs prompt context before
+        plans use it well. The prompt rules describe the rig (boot time, bounce, DAC/ADC limits),
+        not individual assignments, but some were learned from benchmark sketches, so the button
+        results aren't fully held out.</p>
+      </div>
+    </div>
+
+    <h3>Bug detection and false fails</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Assignment</th><th class="c">Hand plan</th><th class="c">Opus plan</th><th class="c">Sonnet plan</th><th class="c">Code-only</th></tr></thead>
+      <tbody>
+        <tr><td class="lead-col">PWM 1 kHz</td><td class="c">12/12</td><td class="c">12/12</td><td class="c">12/12</td><td class="c">8/12 · 2 FF · 3 no grade</td></tr>
+        <tr><td class="lead-col">Button toggle</td><td class="c">14/15</td><td class="c">14/15</td><td class="c">14/15</td><td class="c">12–13/15 · 1 FF</td></tr>
+        <tr><td class="lead-col">UART student ID</td><td class="c">8/8</td><td class="c">8/8</td><td class="c">8/8</td><td class="c">8/8</td></tr>
+        <tr><td class="lead-col">Analog dimmer</td><td class="c">11/11</td><td class="c">11/11</td><td class="c">11/11</td><td class="c">11/11</td></tr>
+        <tr><td class="lead-col">Thermostat</td><td class="c">11/11</td><td class="c">10/11</td><td class="c">10/11</td><td class="c">10/11</td></tr>
+        <tr class="total"><td>Faulty caught</td><td class="c">56/57</td><td class="c">55/57</td><td class="c">55/57</td><td class="c">49–50/57</td></tr>
+        <tr class="total"><td>False fails</td><td class="c">1/33 *</td><td class="c">1/33 *</td><td class="c">1/33 *</td><td class="c">3/33</td></tr>
+      </tbody>
+    </table></div>
+    <p class="tbl-caption">FF = false fail on a correct sketch. * The same borderline PWM sketch for all three; 0/33 once the frequency tolerance is widened to ±4%.</p>
+    <div class="grid g4">
+      <div class="card cream"><h4 style="color:var(--amber)">* Nano clock, not the rig</h4><p style="font-size:15px">1019.4 Hz on paper, ~1030 Hz measured (Nano +1.2%): FAIL at ±2%. At ±4%, chosen after this result, it passes and every faulty PWM sketch still fails.</p></div>
+      <div class="card"><h4>LLM plan misses</h4><p style="font-size:15px">"React quickly" read as a loose limit (50–100 ms vs. our 20 ms); thermostat test points too far from the thresholds to see a 125 mV shift.</p></div>
+      <div class="card"><h4>Hand plan miss</h4><p style="font-size:15px">Our own button plan accepted a reply with no newline.</p></div>
+      <div class="card cream"><h4 style="color:var(--amber)">Code-only</h4><p style="font-size:15px">False fails from wrong board facts (assumed D13 active-low; misread PWM <code>LOOP=0</code>); missed LED polarity, release bounce and a NUL byte; 3 sketches ran out of tokens.</p></div>
+    </div>
+    <p style="margin-top:16px">The code-only grader also isn't repeatable: graded twice with identical
+    inputs, it failed the <code>toggle_on_release</code> sketch once and passed it once, because it
+    measured the 20 ms limit from the release the second time. The hardware graders measure the
+    behaviour directly, so their verdict doesn't depend on how a requirement is interpreted.</p>
+
+    <h3>Runtime and cost per sketch</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Seconds / sketch</th><th class="c">Hand</th><th class="c">Opus</th><th class="c">Sonnet</th><th class="c">Code-only</th><th class="c">Code-only $</th></tr></thead>
+      <tbody>
+        <tr><td class="lead-col">PWM 1 kHz</td><td class="c">17.3</td><td class="c">17.4</td><td class="c">17.1</td><td class="c">75.3</td><td class="c">0.072</td></tr>
+        <tr><td class="lead-col">Button toggle</td><td class="c">20.3</td><td class="c">20.1</td><td class="c">20.8</td><td class="c">31.6–36.7</td><td class="c">0.036–0.040</td></tr>
+        <tr><td class="lead-col">UART student ID</td><td class="c">23.7</td><td class="c">22.6</td><td class="c">25.8</td><td class="c">40.8</td><td class="c">0.047</td></tr>
+        <tr><td class="lead-col">Analog dimmer</td><td class="c">20.5</td><td class="c">19.6</td><td class="c">18.5</td><td class="c">12.7</td><td class="c">0.018</td></tr>
+        <tr><td class="lead-col">Thermostat</td><td class="c">21.9</td><td class="c">22.1</td><td class="c">20.3</td><td class="c">23.1</td><td class="c">0.033</td></tr>
+      </tbody>
+    </table></div>
+    <p class="tbl-caption">Averages per assignment. Hardware times include compile, upload and measuring, with no LLM feedback; hardware grading itself uses no tokens. Individual code-only sketches took between about 10 s and 150 s, longest on nRF52 register code.</p>
+
+    <h3>Feedback scoring</h3>
+    <div class="grid g2" style="align-items:center">
+      <div class="stat"><b>53/55</b><span>explanations named the real cause</span></div>
+      <p style="margin:0"><strong>When a wrong value was measured, the explanation was right every time.</strong>
+      Both misses are PWM register sketches with no output at all: with no signal, the LLM has to
+      guess from the code. One listed the right cause among its possible causes; one was wrong.</p>
+    </div>
+    <div class="tbl"><table>
+        <thead><tr><th>Assignment</th><th class="c">Scored</th><th class="c">Right</th><th class="c">Possible cause</th><th class="c">Wrong</th><th class="c">$ / sketch</th><th class="c">s / sketch</th></tr></thead>
+        <tbody>
+          <tr><td class="lead-col">PWM 1 kHz</td><td class="c">12</td><td class="c">10</td><td class="c">1</td><td class="c">1</td><td class="c">0.022</td><td class="c">17.4</td></tr>
+          <tr><td class="lead-col">Button toggle</td><td class="c">14</td><td class="c">14</td><td class="c">—</td><td class="c">—</td><td class="c">0.022</td><td class="c">13.8</td></tr>
+          <tr><td class="lead-col">UART student ID</td><td class="c">8</td><td class="c">8</td><td class="c">—</td><td class="c">—</td><td class="c">0.016</td><td class="c">7.8</td></tr>
+          <tr><td class="lead-col">Analog dimmer</td><td class="c">11</td><td class="c">11</td><td class="c">—</td><td class="c">—</td><td class="c">0.022</td><td class="c">14.4</td></tr>
+          <tr><td class="lead-col">Thermostat</td><td class="c">10</td><td class="c">10</td><td class="c">—</td><td class="c">—</td><td class="c">0.024</td><td class="c">14.0</td></tr>
+          <tr class="total"><td>Total</td><td class="c">55</td><td class="c">53</td><td class="c">1</td><td class="c">1</td><td></td><td></td></tr>
+        </tbody>
+    </table></div>
+    <p class="tbl-caption">Claude Sonnet 5 feedback on the Opus-plan runs, scored by us against each sketch's known fault.</p>
+  </div>
+</section>
+
+<!-- ================================================================ DISCUSSION -->
+<section id="discussion">
+  <div class="wrap">
+    <div class="num">06 · DISCUSSION</div>
+    <h2>What worked, what didn't, and what's next</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h4>What worked</h4>
+        <ul>
+          <li><strong>Measuring beats reading.</strong> The hardware graders never failed correct code except for the board-clock case; the code-only grader false-failed on wrong board facts.</li>
+          <li><strong>LLM plans ≈ hand plans</strong> (55/57 vs. 56/57), for cents per assignment.</li>
+          <li><strong>Rules learned on hardware transfer:</strong> validator and prompt rules let the cheaper Sonnet match Opus.</li>
+          <li><strong>Feedback is reliable when there's a signal:</strong> right every time a wrong value was measured.</li>
+          <li><strong>Keeping the LLM out of the verdict</strong> made every grade traceable to a measurement.</li>
+        </ul>
+      </div>
+      <div class="card cream">
+        <h4 style="color:var(--amber)">What didn't</h4>
+        <ul>
+          <li><strong>Vague handouts:</strong> "react quickly" and analog thresholds left the LLM to choose limits and test points, and it chose looser ones than we did; both LLM-plan misses come from this.</li>
+          <li><strong>No-signal failures:</strong> with nothing measured, feedback falls back to guessing from the code.</li>
+          <li><strong>Early Sonnet plans</strong> broke rig rules until the prompt described the rig better.</li>
+          <li><strong>The code-only baseline</strong> was slower, more expensive per sketch, and gave different answers on reruns.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Limitations, and what we found and fixed on the hardware</h3>
+    <div class="grid g2">
+      <div class="card"><h4>Limitations</h4><ul>
+        <li>A small benchmark we built ourselves: we wrote the bugs and the hand plans, so the reference may be optimistic.</li>
+        <li>Requirements about how code is written (e.g. using ISRs or hardware timers) aren't covered.</li>
+        <li>The Nano's RC clock (~1.2% fast) limits how tight frequency tolerances can be.</li>
+        <li>One rig, wired by hand per assignment; occasional ST-Link USB dropouts.</li>
+        <li>A handout needing a feature the firmware lacks (e.g. I2C) isn't flagged when the plan is made; by design it would surface as ERROR checks at run time, not as wrong grades.</li>
+      </ul></div>
+      <div class="card"><h4>Found on hardware and fixed</h4><ul>
+        <li>Leftover button state between sketches: every driven pin is released before each reset.</li>
+        <li>LLM plan mistakes: validator + prompt rules.</li>
+        <li>The DAC kept its voltage across reset: it is set to 200 mV first.</li>
+        <li>ADC overruns from the host-link UART interrupt: ADC moved to DMA.</li>
+        <li>Armed traces kept recording until collected: shortest window collected first, plus a late-edge check.</li>
+        <li>The Windows serial driver dropped reply bytes: the port timeout is set once.</li>
+      </ul></div>
+    </div>
+
+    <h3>Practicality in a real course</h3>
+    <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="stat gold"><b>~35 min</b><span>to grade 100 sketches on one rig, unattended (estimated from ~20 s per sketch)</span></div>
+      <div class="stat"><b>&lt; $0.30</b><span>per plan, once per assignment</span></div>
+      <div class="stat"><b>≤ $2.40</b><span>feedback for 100 failing sketches (estimated)</span></div>
+    </div>
+    <div class="flow">
+      <div class="step"><b>1 · Make the plan</b><small><code>grader make-plan</code> on the handout</small></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>2 · Check and wire</b><small>read the plan, follow the wiring guide</small></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>3 · Batch grade</b><small>all submissions; a roster supplies per-student values</small></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>4 · Review</b><small>FAIL / BORDERLINE / ERROR with feedback; code style by hand</small></div>
+    </div>
+
+    <h3>Future work</h3>
+    <div class="grid g3">
+      <div class="card"><div class="card-h"><span class="badge">1</span><h4>Pilot in a real course</h4></div><p>Real handouts and submissions; compare against TA grades.</p></div>
+      <div class="card"><div class="card-h"><span class="badge">2</span><h4>Hybrid grading</h4></div><p>The hardware verdict plus LLM code review for what the rig can't measure.</p></div>
+      <div class="card"><div class="card-h"><span class="badge">3</span><h4>Flag vague handouts</h4></div><p>The LLM points out unmeasurable limits ("quickly") for the instructor.</p></div>
+      <div class="card"><div class="card-h"><span class="badge">4</span><h4>More peripherals</h4></div><p>I2C / SPI emulation, mock sensors, more pins, open-drain outputs.</p></div>
+      <div class="card"><div class="card-h"><span class="badge">5</span><h4>Per-board calibration</h4></div><p>Measure each Nano's clock once and scale expected frequencies.</p></div>
+      <div class="card"><div class="card-h"><span class="badge">6</span><h4>More boards, more rigs</h4></div><p>ESP32, Teensy and STM32 targets; several rigs in parallel.</p></div>
+    </div>
+    <div class="callout navy"><strong>Open question for further work:</strong> can an LLM design
+    hardware tests that find bugs, not just check the handout's requirements?</div>
+  </div>
+</section>
+
+<!-- ================================================================ CONCLUSION -->
+<section id="conclusion">
+  <div class="wrap">
+    <div class="num">07 · CONCLUSION</div>
+    <h2>Yes, with the LLM kept out of the verdict</h2>
+    <div class="tbl"><table>
+      <tbody>
+        <tr><td class="lead-col">Plan</td><td>LLM plans caught 55/57 faulty sketches (ours: 56/57), for cents per plan.</td></tr>
+        <tr><td class="lead-col">Test + grade</td><td>1 false fail in 33 correct sketches, caused by the Nano's ~1.2% clock offset.</td></tr>
+        <tr><td class="lead-col">vs. reading code</td><td>The code-only grader caught 49–50/57 and false-failed 3/33.</td></tr>
+        <tr><td class="lead-col">Feedback</td><td>53/55 explanations named the real cause, ~$0.02 each; both misses had no signal to explain.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout cream"><strong class="label">Next:</strong> a pilot with real course handouts and submissions, compared against TA grades.</div>
+  </div>
+</section>
+
+<!-- ================================================================ TEAM -->
+<section id="team">
+  <div class="wrap">
+    <div class="num">08 · TEAM CONTRIBUTIONS</div>
+    <h2>Who did what</h2>
+    <div class="people">
+      <div class="card">
+        <h4>Sean Hashem</h4>
+        <ul>
+          <li>Host software: CLI, Anthropic API harness, plan validator, runner and flasher.</li>
+          <li>LLM plan generation and feedback, with the prompts.</li>
+          <li>Code-only baseline grader and the final results tables.</li>
+          <li>Designed 3 of the 5 test assignments; generated correct and faulty benchmark submissions.</li>
+          <li>Ran plan generation, batch grading and the feedback tests.</li>
+        </ul>
+      </div>
+      <div class="card cream">
+        <h4 style="color:var(--amber)">Tyler Hamilton</h4>
+        <ul>
+          <li>Measuring-board firmware (Zephyr): text protocol, FREQ, TRACE, DELAY, DRIVE/BOUNCE, UART, DAC, DMA ADC, ARM/COLLECT, crystal-locked clock.</li>
+          <li>Host-to-STM32 serial link, including a fix for Windows dropping reply bytes.</li>
+          <li>Rig wiring and pin map; rig fixes (pin release, DAC reset, trace windows).</li>
+          <li>Designed 2 of the 5 test assignments, including the button-toggle benchmark.</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:14px">Together: the system design, debugging on the rig, and the presentation.</p>
+  </div>
+</section>
+
+<!-- ================================================================ REFERENCES -->
+<section id="references">
+  <div class="wrap">
+    <div class="num">09 · REFERENCES</div>
+    <h2>References</h2>
+    <ol class="refs">
+      <li>D. L. Mendelsohn, "An automatic grader for embedded systems education," M.Eng. thesis, Massachusetts Institute of Technology, 2017. <a href="http://hdl.handle.net/1721.1/119535">hdl.handle.net/1721.1/119535</a></li>
+      <li>EmbedInsight. <a href="https://arxiv.org/abs/1703.04514">arXiv:1703.04514</a></li>
+      <li>Y. Qiu et al., "Mark My Works." <a href="https://arxiv.org/abs/2601.10093">arXiv:2601.10093</a></li>
+      <li>U. Alkafaween et al. <a href="https://arxiv.org/abs/2411.09261">arXiv:2411.09261</a></li>
+    </ol>
+    <p class="note">Tools: Zephyr RTOS, STM32 LL drivers, Arduino mbed core and arduino-cli, pyserial, pydantic, and the Anthropic Claude API (Claude Opus 5.5, Sonnet 5.5 and Sonnet 5).</p>
+  </div>
+</section>
+
+<!-- ================================================================ REPRODUCE -->
+<section id="reproduce">
+  <div class="wrap">
+    <div class="num">10 · CODE, REPRODUCTION AND ARTIFACTS</div>
+    <h2>Run it yourself</h2>
+    <p>Everything is in the <a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader">GitHub repository</a>.
+    The full instructions are in the <a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader#readme">README</a>.</p>
+    <div>
+      <div>
+        <h4>Install (no hardware needed for the tests)</h4>
+<pre class="term">python -m venv .venv
+source .venv/bin/activate     <span class="c"># Windows: .venv\Scripts\Activate.ps1</span>
+pip install -e ".[dev,serial,llm]"
+pytest                        <span class="c"># uses a simulated rig</span></pre>
+        <h4>For the hardware</h4>
+<pre class="term">arduino-cli core update-index
+arduino-cli core install arduino:mbed_nano
+<span class="c"># firmware: see firmware/README.md and docs/zephyr_setup.md</span>
+python scripts/rig_check.py   <span class="c"># PING the measuring board</span></pre>
+      </div>
+      <div>
+        <h4>Grade and regenerate the results</h4>
+<pre class="term"><span class="c"># no hardware: simulated measuring board</span>
+grader batch --plan plans/pwm_1khz.json \
+  --scenarios scenarios/pwm --rig fake --out out/pwm_fake
+<span class="c"># real rig</span>
+grader batch --plan plans/pwm_1khz.json \
+  --submissions benchmark/pwm_1khz --rig serial --out out/pwm_hw
+<span class="c"># LLM features need ANTHROPIC_API_KEY in the environment</span>
+grader make-plan --handout handouts/pwm_1khz.md --name pwm_1khz_llm
+<span class="c"># rebuild every table on this page</span>
+python scripts/results_tables.py</pre>
+      </div>
+    </div>
+    <h4>Artifacts</h4>
+    <div class="tbl"><table>
+      <thead><tr><th>What</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td class="lead-col">Final slides</td><td><a href="Slides/Project%209%20Embedded%20Autograder%20Final%20Presentation.pdf">Project 9 Final Presentation (PDF)</a></td></tr>
+        <tr><td class="lead-col">Host software</td><td><a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader/tree/main/src/grader"><code>src/grader/</code></a> (CLI, validator, runner, planner, feedback, prompts)</td></tr>
+        <tr><td class="lead-col">Measuring-board firmware</td><td><a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader/tree/main/firmware"><code>firmware/</code></a> (Zephyr) and the protocol in <a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader/blob/main/docs/protocol.md"><code>docs/protocol.md</code></a></td></tr>
+        <tr><td class="lead-col">Assignments and benchmark</td><td><a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader/tree/main/handouts"><code>handouts/</code></a>, <a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader/tree/main/plans"><code>plans/</code></a> (hand and LLM plans, wiring guides), <a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader/tree/main/benchmark"><code>benchmark/</code></a> (90 labelled sketches)</td></tr>
+        <tr><td class="lead-col">Raw results</td><td><a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader/tree/main/results"><code>results/</code></a>: every run's reports and <code>summary.csv</code>, <code>runs.yaml</code>, <code>final_tables.md</code></td></tr>
+        <tr><td class="lead-col">Design notes</td><td><a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader/blob/main/docs/decisions.md"><code>docs/decisions.md</code></a> (every design decision and the problem behind it), <a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader/blob/main/docs/DESIGN.md"><code>docs/DESIGN.md</code></a></td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="milestone" style="margin-top:28px">
+      <h4>Earlier milestones (not part of the final report)</h4>
+      <p style="margin:0">These show our plans at earlier stages; the results and design above supersede them.
+      <a href="Slides/Project%209%20Embedded%20Autograder%20Midterm%20Slides.pptx.pdf">Midterm presentation (PDF)</a>.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    Embedded Autograder · ECE M202A Project 9, Fall 2026 · Sean Hashem and Tyler Hamilton ·
+    <a href="https://github.com/tylerfphamilton/LLM-based-Embedded-Systems-Auto-Grader">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>
