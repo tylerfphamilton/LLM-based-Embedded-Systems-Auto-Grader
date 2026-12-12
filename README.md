@@ -2,6 +2,8 @@
 
 UCLA M202A project (Sean Hashem, Tyler Hamilton).
 
+Project Site: https://tylerfphamilton.github.io/LLM-based-Embedded-Systems-Auto-Grader/
+
 An automatic grader for Arduino Nano 33 BLE Sense assignments. It flashes a student's
 sketch, measures what the board actually does with a second microcontroller, decides
 pass/fail for each check in a test plan, and writes a report. An LLM can optionally
